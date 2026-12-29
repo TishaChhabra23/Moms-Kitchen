@@ -269,13 +269,28 @@ function getFeaturedDishesForSpecials(liveData) {
   ];
 }
 
-function getFeaturedDishForCategory(catId, liveData) {
+function getCategoryCardDishes(catId, liveData, maxCards = 5) {
   const cleanId = catId.replace(/^cat_/, "");
   if (Array.isArray(liveData?.tableDishes)) {
-    const match = liveData.tableDishes.find((d) => d.category === cleanId);
-    if (match) return match;
+    const allInCat = liveData.tableDishes.filter((d) => d.category === cleanId);
+    if (allInCat.length) {
+      // Prioritize dishes that have unique images and match signature bestsellers first
+      const sigIds = new Set((liveData.signatureDishes || []).map((s) => s.id));
+      const ranked = [...allInCat].sort((a, b) => (sigIds.has(b.id) ? 1 : 0) - (sigIds.has(a.id) ? 1 : 0));
+      const picked = [];
+      const seenImgs = new Set();
+      for (const d of ranked) {
+        const key = String(d.img || "").trim();
+        if (!seenImgs.has(key)) {
+          seenImgs.add(key);
+          picked.push(d);
+        }
+        if (picked.length >= maxCards) break;
+      }
+      return picked.length ? picked : allInCat.slice(0, maxCards);
+    }
   }
-  return getFeaturedDishesForSpecials(liveData)[0];
+  return getFeaturedDishesForSpecials(liveData).slice(0, 3);
 }
 
 async function handleIncomingMessage(msg, liveData) {
@@ -314,14 +329,17 @@ async function handleIncomingMessage(msg, liveData) {
     });
   }
 
-  // 2. Category selected from list menu -> item list + rich photo card with "Order now"
+  // 2. Category selected from list menu -> item list + unique photo cards with "Order now"
   if (replyId.startsWith("cat_")) {
     await sendWhatsAppMessage(from, {
       type: "text",
       text: { body: buildCategoryItemsText(replyId, liveData), preview_url: false },
     });
-    const featured = getFeaturedDishForCategory(replyId, liveData);
-    return sendWhatsAppMessage(from, buildDishCtaCardPayload(featured));
+    const cards = getCategoryCardDishes(replyId, liveData, 5);
+    for (const dish of cards) {
+      await sendWhatsAppMessage(from, buildDishCtaCardPayload(dish));
+    }
+    return { ok: true };
   }
 
   // 3. Interactive button taps
