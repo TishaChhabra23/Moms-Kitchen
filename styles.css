@@ -4176,6 +4176,10 @@ body::after {
   font-weight: 600;
 }
 
+#upi-ref-input::placeholder {
+  color: rgba(30, 21, 18, 0.55);
+}
+
 #upi-ref-input:focus {
   outline: 2px solid #ffb800;
   border-color: transparent;
