@@ -78,11 +78,14 @@ if (isConfigured) {
       if (currentUser) {
         closeAuthModal();
         prefillCheckoutFromProfile(currentUser);
+        refreshNotifications();
         if (pendingOrderCallback) {
           const cb = pendingOrderCallback;
           pendingOrderCallback = null;
           cb(currentUser);
         }
+      } else {
+        refreshNotifications();
       }
     });
   } catch (err) {
@@ -116,6 +119,125 @@ async function prefillCheckoutFromProfile(user) {
 function closeDropdown() {
   const dd = document.getElementById("profile-dropdown");
   if (dd) dd.hidden = true;
+}
+
+function closeNotifDropdown() {
+  const nd = document.getElementById("notif-dropdown");
+  const nb = document.getElementById("notif-btn");
+  if (nd) nd.hidden = true;
+  if (nb) nb.setAttribute("aria-expanded", "false");
+}
+
+let cachedNotifs = [];
+
+function getNotifReadKey() {
+  return currentUser ? `mk_read_notifs_${currentUser.uid}` : "mk_read_notifs_guest";
+}
+
+function getReadNotifIds() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(getNotifReadKey()) || "[]");
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadNotifIds(set) {
+  localStorage.setItem(getNotifReadKey(), JSON.stringify(Array.from(set).slice(-120)));
+}
+
+function renderNotifications(items) {
+  cachedNotifs = items;
+  const badge = document.getElementById("notif-badge");
+  const listEl = document.getElementById("notif-list");
+  const readSet = getReadNotifIds();
+  const unread = items.filter((n) => !readSet.has(n.id)).length;
+
+  if (badge) {
+    badge.textContent = unread > 9 ? "9+" : String(unread);
+    badge.hidden = unread === 0;
+  }
+
+  if (!listEl) return;
+  if (!items.length) {
+    listEl.innerHTML = `<div class="notif-empty">You're all caught up!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items
+    .map((n) => {
+      const isUnread = !readSet.has(n.id);
+      return `
+        <a href="${esc(n.href)}" class="notif-item ${isUnread ? "is-unread" : ""}" data-nid="${esc(n.id)}">
+          <span class="notif-dot" aria-hidden="true"></span>
+          <span class="notif-copy">
+            <strong>${esc(n.title)}</strong>
+            <small>${esc(n.sub)}</small>
+          </span>
+        </a>`;
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-nid]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const s = getReadNotifIds();
+      s.add(el.dataset.nid);
+      saveReadNotifIds(s);
+      renderNotifications(cachedNotifs);
+      closeNotifDropdown();
+    });
+  });
+}
+
+async function refreshNotifications() {
+  const items = [];
+  // 1. Admin alert: incoming pending orders
+  if (isAdminUser(currentUser) && window.MK_DB?.fetchAllOrdersAdmin) {
+    try {
+      const allOrders = await window.MK_DB.fetchAllOrdersAdmin();
+      const pending = allOrders.filter((o) => o.status === "Pending");
+      pending.slice(0, 3).forEach((o) => {
+        items.push({
+          id: `admin-ord-${o.ref}-${o.status}`,
+          title: `New Order ${o.ref} · ₹${Number(o.total || 0).toLocaleString("en-IN")}`,
+          sub: `${o.customerName || "Customer"} · ${o.paymentMethod || "COD"} (${o.paymentStatus || "Pending"})`,
+          href: "admin.html#orders",
+        });
+      });
+    } catch {}
+  }
+
+  // 2. Customer alerts: live order & payment status updates
+  if (currentUser && window.MK_DB?.fetchUserOrders) {
+    try {
+      const myOrders = await window.MK_DB.fetchUserOrders(currentUser.uid, currentUser.email);
+      myOrders.slice(0, 4).forEach((o) => {
+        items.push({
+          id: `ord-${o.ref}-${o.status || "Pending"}-${o.paymentStatus || ""}`,
+          title: `Order ${o.ref}: ${o.status || "Pending"}`,
+          sub: `${o.paymentMethod || "COD"} · ${o.paymentStatus || "COD Pending"} · ₹${Number(o.total || 0).toLocaleString("en-IN")}`,
+          href: "profile.html#orders",
+        });
+      });
+    } catch {}
+  }
+
+  // 3. Kitchen highlight announcements (always useful for guests & customers)
+  items.push({
+    id: "promo-thali-2026",
+    title: "Ghar Ka Khana Thali · ₹220",
+    sub: "4 roti + dal + seasonal sabzi + rice + salad + achar, cooked fresh daily.",
+    href: "#set-table",
+  });
+  items.push({
+    id: "promo-upi-2026",
+    title: "COD & UPI QR Now Live",
+    sub: "Pay easily via GPay, PhonePe, Paytm, CRED, or Cash on Delivery.",
+    href: "#booking",
+  });
+
+  renderNotifications(items);
 }
 
 function updateAuthUI() {
@@ -250,11 +372,34 @@ window.MK_AUTH = {
 
 document.addEventListener("DOMContentLoaded", () => {
   updateAuthUI();
+  refreshNotifications();
   const navBtn = document.getElementById("auth-nav-btn");
   const dd = document.getElementById("profile-dropdown");
+  const notifBtn = document.getElementById("notif-btn");
+  const notifDd = document.getElementById("notif-dropdown");
+
+  notifBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeDropdown();
+    if (notifDd) {
+      const willOpen = notifDd.hidden;
+      notifDd.hidden = !willOpen;
+      notifBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) refreshNotifications();
+    }
+  });
+
+  document.getElementById("notif-mark-read")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const s = getReadNotifIds();
+    cachedNotifs.forEach((n) => s.add(n.id));
+    saveReadNotifIds(s);
+    renderNotifications(cachedNotifs);
+  });
 
   navBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
+    closeNotifDropdown();
     if (!currentUser) {
       openAuthModal();
       return;
@@ -266,6 +411,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (e) => {
     if (dd && !dd.hidden && !e.target.closest(".auth-menu-wrap")) {
       closeDropdown();
+    }
+    if (notifDd && !notifDd.hidden && !e.target.closest(".notif-menu-wrap")) {
+      closeNotifDropdown();
     }
   });
   document.getElementById("auth-modal-close")?.addEventListener("click", closeAuthModal);
