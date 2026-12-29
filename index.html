@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mom's Kitchen — Homestyle Cloud Kitchen & Delivery</title>
-  <meta name="description" content="Mom's Kitchen: seed-oil-free homestyle cloud kitchen, daily tiffins, hot sealed delivery, and party catering." />
+  <meta name="description" content="Mom's Kitchen: pure veg homestyle cloud kitchen in Gurugram, hot sealed delivery, and party catering." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229m" />
+  <link rel="stylesheet" href="styles.css?v=20261229o" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -43,9 +43,19 @@
 
       <div class="nav-actions">
         <a href="admin.html" class="btn-outline-gold nav-admin-link" id="admin-nav-link" title="Open Admin Dashboard" hidden>ADMIN</a>
-        <button type="button" class="btn-outline-gold auth-nav-btn" id="auth-nav-btn">
-          <span>SIGN IN</span>
-        </button>
+        <div class="auth-menu-wrap">
+          <button type="button" class="btn-outline-gold auth-nav-btn" id="auth-nav-btn">
+            <span>SIGN IN</span>
+          </button>
+          <div class="profile-dropdown" id="profile-dropdown" hidden>
+            <div class="dd-user-info" id="dd-user-info"></div>
+            <a href="profile.html#profile" class="dd-item">My Profile</a>
+            <a href="profile.html#orders" class="dd-item">Order History</a>
+            <a href="profile.html#favourites" class="dd-item">Favourite Dishes</a>
+            <a href="admin.html" class="dd-item dd-admin" id="dd-admin-link" hidden>Admin Studio ↗</a>
+            <button type="button" class="dd-item dd-signout" id="dd-signout-btn">Sign Out</button>
+          </div>
+        </div>
         <a href="#booking" class="btn-cta-gold">
           <span>ORDER NOW</span>
           <span class="arrow-circle" aria-hidden="true">→</span>
@@ -178,7 +188,7 @@
     <!-- Crimson Section Divider Ribbon -->
     <div class="section-ribbon" aria-hidden="true">
       <div class="section-ribbon-track" id="mid-ticker-track">
-        <span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>DAILY TIFFIN PLANS</span><span>◆</span><span>PARTY CATERING TRAYS</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>DAILY TIFFIN PLANS</span><span>◆</span><span>PARTY CATERING TRAYS</span><span>◆</span>
+        <span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span>
       </div>
     </div>
 
@@ -254,7 +264,7 @@
             <span class="text-gold">HOMESTYLE</span> CARE
           </h2>
           <p class="kitchen-sub">
-            Seed-oil-free homestyle cooking prepared fresh in small batches — tamper-proof sealed for hot delivery, daily tiffin plans, and party catering.
+            Seed-oil-free homestyle cooking prepared fresh in small batches — tamper-proof sealed for hot delivery, family meals, and party catering.
           </p>
           <a href="#menu" class="btn-glass">EXPLORE MENU →</a>
           <div class="kitchen-caption">01 · SMALL BATCH · SEALED HOT TO YOUR DOOR</div>
@@ -627,10 +637,10 @@
     <div class="ticker-track" id="bottom-ticker-track"></div>
   </footer>
 
-  <script src="data.js?v=20261229m"></script>
-  <script src="firebase-config.js?v=20261229m"></script>
-  <script src="site-store.js?v=20261229m"></script>
-  <script src="app.js?v=20261229m"></script>
-  <script type="module" src="auth.js?v=20261229n"></script>
+  <script src="data.js?v=20261229o"></script>
+  <script src="firebase-config.js?v=20261229o"></script>
+  <script src="site-store.js?v=20261229o"></script>
+  <script src="app.js?v=20261229o"></script>
+  <script type="module" src="auth.js?v=20261229o"></script>
 </body>
 </html>

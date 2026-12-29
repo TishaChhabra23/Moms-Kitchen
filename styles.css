@@ -3906,3 +3906,103 @@ body::after {
   padding: 1px 5px;
   border-radius: 4px;
 }
+
+/* ---------- COMPACT PROFILE DROPDOWN & FAVOURITES ---------- */
+.auth-menu-wrap {
+  position: relative;
+}
+
+.dd-caret {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.profile-dropdown[hidden] {
+  display: none !important;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  background: #23090d;
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  z-index: 1200;
+  animation: fadeSlide 0.18s ease;
+}
+
+.dd-user-info {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 6px;
+}
+
+.dd-user-info strong {
+  display: block;
+  font-size: 13px;
+  color: #fff;
+}
+
+.dd-user-info small {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+
+.dd-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffb800;
+}
+
+.dd-admin {
+  color: #ffb800;
+}
+
+.dd-signout {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 6px;
+  padding-top: 10px;
+  color: #fca5a5;
+}
+
+.btn-fav {
+  background: transparent;
+  border: none;
+  font-size: 16px;
+  line-height: 1;
+  color: #c5b4a7;
+  padding: 4px;
+  cursor: pointer;
+  transition: transform 0.18s, color 0.18s;
+}
+
+.btn-fav:hover {
+  transform: scale(1.18);
+  color: var(--crimson);
+}
+
+.btn-fav.is-fav {
+  color: var(--crimson);
+}

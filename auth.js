@@ -1,7 +1,7 @@
 // Firebase Google Authentication module for Mom's Kitchen
-// Requires Google registration/sign-in before placing the final order.
+// Compact navbar dropdown menu + checkout auth gate + Firestore profile/order sync.
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -9,6 +9,7 @@ import {
   signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import "./firebase-db.js";
 
 const cfg = window.MK_STORE?.getFirebaseConfig() || window.FIREBASE_CONFIG || {};
 const isConfigured =
@@ -18,6 +19,14 @@ const isConfigured =
   cfg.authDomain &&
   cfg.projectId;
 
+const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
+  String(e).trim().toLowerCase()
+);
+
+function isAdminUser(user) {
+  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.trim().toLowerCase()));
+}
+
 let auth = null;
 let provider = null;
 let currentUser = null;
@@ -25,7 +34,7 @@ let pendingOrderCallback = null;
 
 if (isConfigured) {
   try {
-    const app = initializeApp(cfg);
+    const app = getApps().length ? getApp() : initializeApp(cfg);
     auth = getAuth(app);
     provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -48,6 +57,7 @@ if (isConfigured) {
       updateAuthUI();
       if (currentUser) {
         closeAuthModal();
+        prefillCheckoutFromProfile(currentUser);
         if (pendingOrderCallback) {
           const cb = pendingOrderCallback;
           pendingOrderCallback = null;
@@ -60,29 +70,41 @@ if (isConfigured) {
   }
 }
 
-const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
-  String(e).trim().toLowerCase()
-);
+async function prefillCheckoutFromProfile(user) {
+  if (!window.MK_DB?.loadUserProfile) return;
+  try {
+    const profile = await window.MK_DB.loadUserProfile(user.uid, user);
+    const nameInput = document.getElementById("guest-name");
+    const phoneInput = document.getElementById("guest-phone");
+    if (nameInput && !nameInput.value.trim()) {
+      nameInput.value = profile.displayName || user.displayName || "";
+    }
+    if (phoneInput && !phoneInput.value.trim() && profile.phone) {
+      phoneInput.value = profile.phone;
+    }
+  } catch {}
+}
 
-function isAdminUser(user) {
-  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.trim().toLowerCase()));
+function closeDropdown() {
+  const dd = document.getElementById("profile-dropdown");
+  if (dd) dd.hidden = true;
 }
 
 function updateAuthUI() {
   const navBtn = document.getElementById("auth-nav-btn");
   const adminLink = document.getElementById("admin-nav-link");
+  const ddAdminLink = document.getElementById("dd-admin-link");
+  const ddUser = document.getElementById("dd-user-info");
   const statusBar = document.getElementById("order-auth-status");
   const nameInput = document.getElementById("guest-name");
 
+  const allowed = isAdminUser(currentUser);
   if (adminLink) {
-    const allowed = isAdminUser(currentUser);
     adminLink.hidden = !allowed;
-    if (allowed) {
-      adminLink.removeAttribute("aria-disabled");
-    } else {
-      adminLink.setAttribute("aria-disabled", "true");
-    }
+    if (allowed) adminLink.removeAttribute("aria-disabled");
+    else adminLink.setAttribute("aria-disabled", "true");
   }
+  if (ddAdminLink) ddAdminLink.hidden = !allowed;
 
   if (navBtn) {
     if (currentUser) {
@@ -90,14 +112,19 @@ function updateAuthUI() {
       const avatar = currentUser.photoURL
         ? `<img src="${currentUser.photoURL}" alt="" class="auth-avatar" />`
         : `<span class="auth-avatar-fallback">${first[0].toUpperCase()}</span>`;
-      navBtn.innerHTML = `${avatar}<span>${first}</span>`;
+      navBtn.innerHTML = `${avatar}<span>${first}</span><span class="dd-caret" aria-hidden="true">▾</span>`;
       navBtn.classList.add("is-signed-in");
-      navBtn.title = `Signed in as ${currentUser.email} — click to sign out`;
+      navBtn.title = `Account menu (${currentUser.email})`;
     } else {
       navBtn.innerHTML = `<span>SIGN IN</span>`;
       navBtn.classList.remove("is-signed-in");
       navBtn.title = "Sign in with Google";
+      closeDropdown();
     }
+  }
+
+  if (ddUser && currentUser) {
+    ddUser.innerHTML = `<strong>${currentUser.displayName}</strong><small>${currentUser.email}</small>`;
   }
 
   if (statusBar) {
@@ -144,7 +171,7 @@ async function handleGoogleSignIn() {
   if (!isConfigured || !auth || !provider) {
     if (errEl) {
       errEl.innerHTML =
-        "Firebase is not configured yet. Open <a href='admin.html#settings' style='color:#ffb800;text-decoration:underline'>Admin → Firebase Settings</a> and paste your Firebase Web Config keys.";
+        "Firebase is not configured yet. Open <a href='admin.html#settings' style='color:#ffb800;text-decoration:underline'>Admin → Firebase Settings</a>.";
     }
     return;
   }
@@ -160,7 +187,7 @@ async function handleGoogleSignIn() {
     if (errEl) {
       if (err.code === "auth/unauthorized-domain") {
         errEl.textContent =
-          "Add 127.0.0.1 and localhost in Firebase Console → Authentication → Settings → Authorized domains.";
+          "Add this domain in Firebase Console → Authentication → Settings → Authorized domains.";
       } else if (err.code === "auth/popup-closed-by-user") {
         errEl.textContent = "Sign-in popup closed. Please try again.";
       } else {
@@ -171,6 +198,7 @@ async function handleGoogleSignIn() {
 }
 
 async function handleSignOut() {
+  closeDropdown();
   if (auth) {
     await signOut(auth);
   } else {
@@ -180,7 +208,6 @@ async function handleSignOut() {
   }
 }
 
-// Public API for app.js
 window.MK_AUTH = {
   isConfigured: () => Boolean(isConfigured),
   getUser: () => currentUser,
@@ -198,16 +225,24 @@ window.MK_AUTH = {
   },
 };
 
-// Wire DOM events
 document.addEventListener("DOMContentLoaded", () => {
   updateAuthUI();
-  document.getElementById("auth-nav-btn")?.addEventListener("click", () => {
-    if (currentUser) {
-      if (confirm(`Signed in as ${currentUser.email}. Sign out?`)) {
-        handleSignOut();
-      }
-    } else {
+  const navBtn = document.getElementById("auth-nav-btn");
+  const dd = document.getElementById("profile-dropdown");
+
+  navBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!currentUser) {
       openAuthModal();
+      return;
+    }
+    if (dd) dd.hidden = !dd.hidden;
+  });
+
+  document.getElementById("dd-signout-btn")?.addEventListener("click", handleSignOut);
+  document.addEventListener("click", (e) => {
+    if (dd && !dd.hidden && !e.target.closest(".auth-menu-wrap")) {
+      closeDropdown();
     }
   });
   document.getElementById("auth-modal-close")?.addEventListener("click", closeAuthModal);

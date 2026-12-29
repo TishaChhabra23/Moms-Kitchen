@@ -1,0 +1,282 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Mom's Kitchen
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth UID)
+// Fields:
+//   - uid: string (optional, <= 128 chars, immutable) - Owner Firebase Auth UID
+//   - displayName: string (optional, 0-100 chars) - User display name
+//   - email: string (optional, <= 254 chars, valid email) - User email (PII)
+//   - photoURL: string (optional, <= 2048 chars, http/https or empty) - Avatar URL
+//   - phone: string (optional, 0-25 chars) - Contact phone number (PII)
+//   - whatsapp: string (optional, 0-25 chars) - WhatsApp number (PII)
+//   - dob: string (optional, 0-20 chars) - Date of birth (PII)
+//   - preferences: map (optional, <= 20 keys) - Dining/dietary preferences
+//   - notifications: map (optional, <= 20 keys) - Notification settings
+//   - addresses: list (optional, <= 20 items) - Saved delivery addresses (PII)
+//   - favourites: list (optional, <= 100 items) - Saved favourite dish IDs/names
+//   - createdAt: timestamp or ISO string (optional, immutable) - Creation time
+//   - updatedAt: timestamp or ISO string (optional) - Last update time
+//
+// Collection: orders
+// Document ID: {orderId} (auto-generated or order ref ID)
+// Fields:
+//   - uid: string (required, 1-128 chars, immutable) - Customer Firebase Auth UID
+//   - ref: string (required, 1-32 chars, immutable) - Order reference (e.g. #MK-1234)
+//   - customerName: string (required, 1-100 chars) - Customer name
+//   - email: string (optional, <= 254 chars, valid email or empty) - Customer email (PII)
+//   - phone: string (required, 7-25 chars) - Contact phone number (PII)
+//   - date: string (optional, <= 40 chars) - Fulfilment date label
+//   - time: string (optional, <= 40 chars) - Fulfilment time slot
+//   - servings: number (optional, 1-200) - Number of servings
+//   - fulfilment: string (optional, <= 80 chars) - Delivery / pickup label
+//   - address: string (optional, <= 400 chars) - Delivery address (PII)
+//   - notes: string (optional, <= 500 chars) - Order instructions
+//   - items: list (required, 1-100 items) - Ordered line items
+//   - total: number (required, 0-1000000) - Order total amount
+//   - status: string (required, enum: Pending | Preparing | Out for Delivery | Completed)
+//   - createdAt: timestamp or ISO string (optional, immutable) - Order timestamp
+//   - updatedAt: timestamp or ISO string (optional) - Last status update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is the owner by path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via uid field
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // Check if the authenticated user is the verified Mom's Kitchen admin
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "chhabratisha9@gmail.com";
+    }
+
+    // Validate document contains only allowed fields (prevents schema pollution)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate required fields are present
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Ensure specified immutable fields are not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate optional URL (http/https or empty string)
+    function isValidOptionalUrl(data, field) {
+      return !(field in data)
+        || (data[field] is string
+            && data[field].size() <= 2048
+            && (data[field] == ""
+                || data[field].matches("^https://.*")
+                || data[field].matches("^http://.*")));
+    }
+
+    // Validate optional string with length bounds
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data)
+        || (data[field] is string
+            && data[field].size() >= minLen
+            && data[field].size() <= maxLen);
+    }
+
+    // Validate optional email (empty string allowed when omitted/blank)
+    function isValidOptionalEmail(data, field) {
+      return !(field in data)
+        || (data[field] is string
+            && (data[field] == "" || isValidEmail(data[field])));
+    }
+
+    // Validate optional ISO 8601 date string or Firestore timestamp
+    // Note: ISO regex validates format only; Firestore timestamp is preferred.
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data)
+        || data[field] is timestamp
+        || (data[field] is string
+            && data[field].size() <= 40
+            && data[field].matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$"));
+    }
+
+    // Validate optional list with max size bound
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data)
+        || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    // Validate optional map with max key count bound
+    function isValidOptionalMap(data, field, maxKeys) {
+      return !(field in data)
+        || (data[field] is map && data[field].size() <= maxKeys);
+    }
+
+    // ===============================================================
+    // Domain Validators (called on both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      let allowedFields = [
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'phone',
+        'whatsapp',
+        'dob',
+        'preferences',
+        'notifications',
+        'addresses',
+        'favourites',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields)
+        && isValidOptionalString(data, 'uid', 1, 128)
+        && isValidOptionalString(data, 'displayName', 0, 100)
+        && isValidOptionalEmail(data, 'email')
+        && isValidOptionalUrl(data, 'photoURL')
+        && isValidOptionalString(data, 'phone', 0, 25)
+        && isValidOptionalString(data, 'whatsapp', 0, 25)
+        && isValidOptionalString(data, 'dob', 0, 20)
+        && isValidOptionalMap(data, 'preferences', 20)
+        && isValidOptionalMap(data, 'notifications', 20)
+        && isValidOptionalList(data, 'addresses', 20)
+        && isValidOptionalList(data, 'favourites', 100)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['Pending', 'Preparing', 'Out for Delivery', 'Completed'];
+    }
+
+    function isValidOrder(data) {
+      let allowedFields = [
+        'uid',
+        'ref',
+        'customerName',
+        'email',
+        'phone',
+        'date',
+        'time',
+        'servings',
+        'fulfilment',
+        'address',
+        'notes',
+        'items',
+        'total',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'uid',
+        'ref',
+        'customerName',
+        'phone',
+        'items',
+        'total',
+        'status'
+      ];
+      return hasOnlyAllowedFields(allowedFields)
+        && hasRequiredFields(requiredFields)
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.ref is string && data.ref.size() >= 1 && data.ref.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && isValidOptionalEmail(data, 'email')
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25
+        && isValidOptionalString(data, 'date', 0, 40)
+        && isValidOptionalString(data, 'time', 0, 40)
+        && (!('servings' in data) || (data.servings is number && data.servings >= 1 && data.servings <= 200))
+        && isValidOptionalString(data, 'fulfilment', 0, 80)
+        && isValidOptionalString(data, 'address', 0, 400)
+        && isValidOptionalString(data, 'notes', 0, 500)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
+        && data.total is number && data.total >= 0 && data.total <= 1000000
+        && isValidOrderStatus(data.status)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User Profiles (contains PII: email, phone, whatsapp, dob, addresses)
+    match /users/{userId} {
+      // Only the profile owner or verified admin can read
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Owner can create their own profile with valid schema and no privilege fields
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && (!('uid' in request.resource.data) || request.resource.data.uid == userId);
+
+      // Owner can update their own profile; uid and createdAt remain immutable
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt']);
+
+      // Owner can delete their own profile
+      allow delete: if isOwner(userId);
+    }
+
+    // Customer Orders (contains PII: email, phone, address)
+    match /orders/{orderId} {
+      // Customers can read only their own orders; admin can read all orders
+      allow read: if isDocOwner() || isAdmin();
+
+      // Authenticated users can create an order only for themselves, starting as Pending
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && isValidOrder(request.resource.data);
+
+      // Only verified admin can update order status (and optional updatedAt timestamp)
+      allow update: if isAdmin()
+        && isValidOrder(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      // Only verified admin can delete orders; users cannot delete orders
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all other collections and paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -371,7 +371,7 @@ window.SITE_DATA = {
     { id: "parathas", label: "PARATHAS", title: "Hand-Rolled Parathas", sub: "Whole-wheat stuffed parathas hot off the iron tawa.", img: "assets/images/veg-aloo-paratha.jpg", accent: "#3d2616" },
     { id: "breads", label: "ROTI & POORI", title: "Roti & Breads", sub: "Soft tawa phulkas, ghee rotis, missi roti & bedmi pooris.", img: "assets/images/veg-roti.jpg", accent: "#5c3314" },
     { id: "rice", label: "RICE & BIRYANI", title: "Rice & Pulao", sub: "Long-grain basmati jeera rice, pulao & veg biryani.", img: "assets/images/veg-biryani.jpg", accent: "#263320" },
-    { id: "breakfast", label: "BREAKFAST", title: "Morning Tiffins", sub: "Aloo Poori, Bedmi Poori, Poha, Besan Cheela & Bread Pakora.", img: "assets/images/veg-gulab-jamun.jpg", accent: "#6e380e" },
+    { id: "breakfast", label: "BREAKFAST", title: "Morning Breakfast", sub: "Aloo Poori, Bedmi Poori, Poha, Besan Cheela & Bread Pakora.", img: "assets/images/veg-poori-aloo.jpg", accent: "#6e380e" },
     { id: "snacks", label: "EVENING SNACKS", title: "Evening Snacks", sub: "Crisp Samosa, Tikki, Pakoras, Dahi Bhalla & Pav Bhaji.", img: "assets/images/veg-pav-bhaji.jpg", accent: "#5e1518" },
     { id: "sweets", label: "HOMEMADE SWEETS", title: "Homemade Sweets", sub: "Gulab Jamun, Gajar Halwa, Suji Halwa, Kheer & Rasmalai.", img: "assets/images/veg-gulab-jamun.jpg", accent: "#6b2b10" },
   ],

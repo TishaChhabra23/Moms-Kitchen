@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Mom's Kitchen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="profile.css?v=20261229o" />
+</head>
+<body>
+  <!-- Auth Gate when not signed in -->
+  <div class="profile-gate" id="profile-gate" hidden>
+    <div class="gate-card">
+      <span class="gate-kicker">MOM'S KITCHEN · ACCOUNT</span>
+      <h1>SIGN IN TO VIEW<br />YOUR PROFILE</h1>
+      <p>Sign in with your Google account to manage your profile, saved addresses, preferences, favourites, and order history.</p>
+      <button type="button" class="btn-google" id="gate-signin-btn">Continue with Google</button>
+      <a href="index.html" class="gate-back">← Back to Menu</a>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="prof-header">
+    <div class="prof-header-inner">
+      <a href="index.html" class="prof-brand">
+        <span class="pb-small">MOM'S</span>
+        <span class="pb-main">KITCHEN</span>
+      </a>
+      <div class="prof-header-actions">
+        <a href="admin.html" class="btn-pill-outline" id="prof-admin-link" hidden>Admin Studio ↗</a>
+        <a href="index.html" class="btn-pill-outline">← Back to Menu</a>
+        <button type="button" class="btn-pill-gold" id="prof-signout-btn">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="prof-main" id="prof-main" hidden>
+    <!-- Hero Summary Banner -->
+    <section class="prof-hero">
+      <div class="prof-identity">
+        <div class="prof-avatar-wrap" id="prof-avatar-wrap"></div>
+        <div>
+          <span class="verified-badge">✓ Google Verified Account</span>
+          <h1 id="prof-name">Customer</h1>
+          <p id="prof-email"></p>
+        </div>
+      </div>
+      <div class="prof-stats">
+        <div><strong id="stat-orders">0</strong><small>Orders</small></div>
+        <div><strong id="stat-spent">₹0</strong><small>Total Spent</small></div>
+        <div><strong id="stat-addresses">0</strong><small>Addresses</small></div>
+        <div><strong id="stat-favs">0</strong><small>Favourites</small></div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="prof-tabs" id="prof-tabs" aria-label="Profile sections">
+      <button type="button" class="p-tab is-active" data-tab="profile">My Profile</button>
+      <button type="button" class="p-tab" data-tab="addresses">Saved Addresses</button>
+      <button type="button" class="p-tab" data-tab="orders">Order History</button>
+      <button type="button" class="p-tab" data-tab="favourites">Favourite Dishes</button>
+      <button type="button" class="p-tab" data-tab="privacy">Data &amp; Privacy</button>
+    </nav>
+
+    <!-- Tab Content -->
+    <section id="prof-content"></section>
+  </main>
+
+  <div class="prof-toast" id="prof-toast" hidden></div>
+
+  <script src="data.js?v=20261229o"></script>
+  <script src="firebase-config.js?v=20261229o"></script>
+  <script src="site-store.js?v=20261229o"></script>
+  <script type="module" src="profile.js?v=20261229o"></script>
+</body>
+</html>

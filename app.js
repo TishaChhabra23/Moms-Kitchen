@@ -346,9 +346,45 @@
           <p>${d.desc}</p>
         </div>
         <div class="picker-price">${DATA.brand.currency}${d.price}</div>
-        <button type="button" class="btn-plus" aria-label="Add ${d.name}">+</button>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="btn-fav" data-fav-id="${d.id}" aria-label="Save ${d.name} to favourites" title="Save to favourites">♡</button>
+          <button type="button" class="btn-plus" aria-label="Add ${d.name}">+</button>
+        </div>
       `;
       $(".btn-plus", row).addEventListener("click", () => addToTable(d.id));
+      const favBtn = $(".btn-fav", row);
+      if (favBtn) {
+        const user = window.MK_AUTH?.getUser();
+        const cacheKey = user ? `mk_profile_${user.uid}` : "mk_guest_favs";
+        const getFavs = () => {
+          try {
+            const raw = JSON.parse(localStorage.getItem(cacheKey) || "null");
+            return Array.isArray(raw) ? raw : raw?.favourites || [];
+          } catch {
+            return [];
+          }
+        };
+        const paint = () => {
+          const on = getFavs().includes(d.id);
+          favBtn.classList.toggle("is-fav", on);
+          favBtn.textContent = on ? "♥" : "♡";
+        };
+        paint();
+        favBtn.addEventListener("click", async () => {
+          const curUser = window.MK_AUTH?.getUser();
+          if (!curUser) {
+            window.MK_AUTH?.openModal();
+            return;
+          }
+          const prof = await window.MK_DB.loadUserProfile(curUser.uid, curUser);
+          const list = new Set(prof.favourites || []);
+          if (list.has(d.id)) list.delete(d.id);
+          else list.add(d.id);
+          prof.favourites = Array.from(list);
+          await window.MK_DB.saveUserProfile(curUser.uid, prof);
+          paint();
+        });
+      }
       pickerListEl.appendChild(row);
     });
   }
@@ -481,7 +517,20 @@
     $("#booking")?.scrollIntoView({ behavior: "smooth" });
   });
 
-  // Start with an empty table
+  // Start with an empty table (or load items queued from Profile -> Reorder)
+  try {
+    const reorderRaw = localStorage.getItem("mk_reorder_items");
+    if (reorderRaw) {
+      const reorderList = JSON.parse(reorderRaw);
+      localStorage.removeItem("mk_reorder_items");
+      if (Array.isArray(reorderList)) {
+        reorderList.forEach((it) => {
+          const match = DATA.tableDishes.find((d) => d.name === it.name || d.id === it.id);
+          if (match) tableOrder[match.id] = (tableOrder[match.id] || 0) + (Number(it.qty) || 1);
+        });
+      }
+    }
+  } catch {}
   renderTableTabs();
   renderPickerList();
   renderCustomTable();
@@ -1229,6 +1278,9 @@
       };
       if (window.MK_STORE?.addOrder) {
         window.MK_STORE.addOrder(orderRecord);
+      }
+      if (window.MK_DB?.createOrderInFirestore) {
+        window.MK_DB.createOrderInFirestore(orderRecord);
       }
       $("#booking-stamp").hidden = false;
       $("#booking-stamp").textContent = "CONFIRMED";
