@@ -1270,6 +1270,7 @@
     DATA.payment || {}
   );
   let selectedPayment = payCfg.codEnabled !== false ? "COD" : "UPI";
+  bookingState.paymentMethod = selectedPayment;
   const upiPanel = $("#upi-payment-panel");
   const upiQrImg = $("#upi-qr-img");
   const upiQrAmt = $("#upi-qr-amount");
@@ -1317,6 +1318,7 @@
 
   function setPaymentMethod(method) {
     selectedPayment = method;
+    bookingState.paymentMethod = method;
     $$("#payment-chips .pay-chip").forEach((chip) => {
       const active = chip.dataset.pay === method;
       chip.classList.toggle("is-active", active);
@@ -1348,7 +1350,7 @@
     $("#ticket-guests").textContent = `${bookingState.guests} ${bookingState.guests === 1 ? "Guest" : "Guests"}`;
     $("#ticket-zone").textContent = zone ? zone.label : "—";
     const payEl = $("#ticket-payment");
-    if (payEl) payEl.textContent = selectedPayment === "UPI" ? "UPI QR Pay" : "Cash on Delivery";
+    if (payEl) payEl.textContent = bookingState.paymentMethod === "UPI" ? "UPI QR Pay" : "Cash on Delivery";
   }
   setPaymentMethod(selectedPayment);
   updateLiveBookingTicket();
