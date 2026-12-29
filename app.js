@@ -777,6 +777,11 @@
     const { total, count, lines } = getOrderSummary();
     $("#ticket-count").textContent = `— ${count} ${count === 1 ? "ITEM" : "ITEMS"}`;
     $("#ticket-total").textContent = `${DATA.brand.currency}${total.toLocaleString("en-IN")}`;
+    const navCartBadge = $("#nav-cart-badge");
+    if (navCartBadge) {
+      navCartBadge.textContent = count > 99 ? "99+" : String(count);
+      navCartBadge.hidden = count === 0;
+    }
 
     const body = $("#ticket-items");
     if (!lines.length) {

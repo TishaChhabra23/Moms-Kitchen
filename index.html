@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261230k" />
+  <link rel="stylesheet" href="styles.css?v=20261230l" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -72,9 +72,13 @@
             <button type="button" class="dd-item dd-signout" id="dd-signout-btn">Sign Out</button>
           </div>
         </div>
-        <a href="#booking" class="btn-cta-gold nav-order-btn">
-          <span>ORDER</span>
-          <span class="arrow-circle" aria-hidden="true">→</span>
+        <a href="#booking" class="nav-cart-btn" id="nav-cart-btn" aria-label="View cart & checkout" title="Your Cart">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="nav-cart-badge" id="nav-cart-badge" hidden>0</span>
         </a>
         <button type="button" class="nav-burger" id="nav-burger" aria-label="Toggle navigation" aria-expanded="false">
           <span></span><span></span><span></span>
@@ -701,7 +705,7 @@
   <script src="data.js?v=20261230d"></script>
   <script src="firebase-config.js?v=20261229s"></script>
   <script src="site-store.js?v=20261229u"></script>
-  <script src="app.js?v=20261230j"></script>
+  <script src="app.js?v=20261230l"></script>
   <script type="module" src="auth.js?v=20261230k"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
 </body>
