@@ -49,7 +49,15 @@
         const raw = localStorage.getItem(FB_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.apiKey) return parsed;
+          if (
+            parsed &&
+            parsed.apiKey &&
+            !String(parsed.apiKey).startsWith("REPLACE_WITH") &&
+            parsed.projectId &&
+            !String(parsed.projectId).startsWith("REPLACE_WITH")
+          ) {
+            return parsed;
+          }
         }
       } catch {}
       return window.FIREBASE_CONFIG || {};
