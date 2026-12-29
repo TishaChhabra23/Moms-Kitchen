@@ -112,18 +112,12 @@ function closeDropdown() {
 
 function updateAuthUI() {
   const navBtn = document.getElementById("auth-nav-btn");
-  const adminLink = document.getElementById("admin-nav-link");
   const ddAdminLink = document.getElementById("dd-admin-link");
   const ddUser = document.getElementById("dd-user-info");
   const statusBar = document.getElementById("order-auth-status");
   const nameInput = document.getElementById("guest-name");
 
   const allowed = isAdminUser(currentUser);
-  if (adminLink) {
-    adminLink.hidden = !allowed;
-    if (allowed) adminLink.removeAttribute("aria-disabled");
-    else adminLink.setAttribute("aria-disabled", "true");
-  }
   if (ddAdminLink) ddAdminLink.hidden = !allowed;
 
   if (navBtn) {
