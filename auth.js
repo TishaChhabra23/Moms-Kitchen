@@ -23,8 +23,27 @@ const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e
   String(e).trim().toLowerCase()
 );
 
+function esc(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function safeAvatarUrl(url) {
+  const s = String(url || "").trim();
+  return /^https:\/\//i.test(s) ? s : "";
+}
+
 function isAdminUser(user) {
-  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.trim().toLowerCase()));
+  return Boolean(
+    user &&
+    user.emailVerified === true &&
+    user.email &&
+    ADMIN_EMAILS.includes(user.email.trim().toLowerCase())
+  );
 }
 
 let auth = null;
@@ -45,6 +64,7 @@ if (isConfigured) {
             uid: user.uid,
             displayName: user.displayName || "Guest",
             email: user.email || "",
+            emailVerified: Boolean(user.emailVerified),
             photoURL: user.photoURL || "",
             provider: "google.com",
           }
@@ -109,10 +129,11 @@ function updateAuthUI() {
   if (navBtn) {
     if (currentUser) {
       const first = (currentUser.displayName || "User").split(" ")[0];
-      const avatar = currentUser.photoURL
-        ? `<img src="${currentUser.photoURL}" alt="" class="auth-avatar" />`
-        : `<span class="auth-avatar-fallback">${first[0].toUpperCase()}</span>`;
-      navBtn.innerHTML = `${avatar}<span>${first}</span><span class="dd-caret" aria-hidden="true">▾</span>`;
+      const safePhoto = safeAvatarUrl(currentUser.photoURL);
+      const avatar = safePhoto
+        ? `<img src="${esc(safePhoto)}" alt="" class="auth-avatar" referrerpolicy="no-referrer" />`
+        : `<span class="auth-avatar-fallback">${esc((first[0] || "U").toUpperCase())}</span>`;
+      navBtn.innerHTML = `${avatar}<span>${esc(first)}</span><span class="dd-caret" aria-hidden="true">▾</span>`;
       navBtn.classList.add("is-signed-in");
       navBtn.title = `Account menu (${currentUser.email})`;
     } else {
@@ -124,14 +145,14 @@ function updateAuthUI() {
   }
 
   if (ddUser && currentUser) {
-    ddUser.innerHTML = `<strong>${currentUser.displayName}</strong><small>${currentUser.email}</small>`;
+    ddUser.innerHTML = `<strong>${esc(currentUser.displayName)}</strong><small>${esc(currentUser.email)}</small>`;
   }
 
   if (statusBar) {
     if (currentUser) {
       statusBar.className = "order-auth-status is-verified";
       statusBar.innerHTML = `
-        <span>✓ Signed in as <strong>${currentUser.displayName}</strong> (${currentUser.email})</span>
+        <span>✓ Signed in as <strong>${esc(currentUser.displayName)}</strong> (${esc(currentUser.email)})</span>
         <button type="button" id="order-signout-btn">Sign out</button>
       `;
       statusBar.querySelector("#order-signout-btn")?.addEventListener("click", handleSignOut);
@@ -191,7 +212,7 @@ async function handleGoogleSignIn() {
       } else if (err.code === "auth/popup-closed-by-user") {
         errEl.textContent = "Sign-in popup closed. Please try again.";
       } else {
-        errEl.textContent = err.message || "Google Sign-In failed.";
+        errEl.textContent = "Google Sign-In failed. Please try again.";
       }
     }
   }

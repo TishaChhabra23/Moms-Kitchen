@@ -1368,14 +1368,15 @@
       err.textContent = "Please add at least one dish or combo before placing an order.";
       return;
     }
-    if (!name || phone.length < 7) {
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (!name || name.length > 100 || !/^[+\d\s()-]{7,25}$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
       err.style.color = "#ff6b6b";
-      err.textContent = "Please enter your name and a valid phone number.";
+      err.textContent = "Please enter your name and a valid phone number (7–15 digits).";
       return;
     }
-    if (selectedPayment === "UPI" && upiRef.length < 6) {
+    if (selectedPayment === "UPI" && !/^[A-Za-z0-9-]{8,35}$/.test(upiRef)) {
       err.style.color = "#ff6b6b";
-      err.textContent = "Please enter your UPI Transaction ID / UTR (at least 6 characters) after paying.";
+      err.textContent = "Please enter a valid UPI Transaction ID / UTR (8–35 letters or digits) after paying.";
       upiRefInput?.focus();
       return;
     }

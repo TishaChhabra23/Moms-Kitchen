@@ -278,9 +278,12 @@ service cloud.firestore {
       allow read: if isDocOwner() || isAdmin();
 
       // Authenticated users can create an order only for themselves, starting as Pending
+      // and never pre-marked as Paid.
       allow create: if isAuthenticated()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'Pending'
+        && (!('paymentStatus' in request.resource.data)
+            || request.resource.data.paymentStatus in ['COD Pending', 'Awaiting Verification'])
         && isValidOrder(request.resource.data);
 
       // Only verified admin can update order status / paymentStatus (and optional updatedAt)

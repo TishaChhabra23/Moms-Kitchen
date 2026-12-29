@@ -25,7 +25,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 onAuthStateChanged(auth, (user) => {
   const email = (user?.email || "").trim().toLowerCase();
-  if (user && ADMIN_EMAILS.includes(email)) {
+  if (user && user.emailVerified === true && ADMIN_EMAILS.includes(email)) {
     if (gate) gate.hidden = true;
     document.body.classList.remove("is-locked");
     return;

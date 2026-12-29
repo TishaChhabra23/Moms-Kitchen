@@ -60,6 +60,15 @@
   }
 
   function readImageAsDataUrl(file, cb) {
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      toast("Only JPG, PNG, or WebP images are allowed.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      toast("Image too large. Max allowed size is 3 MB.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -491,8 +500,22 @@
     document.getElementById("import-json-input").addEventListener("change", (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { toast("JSON file too large (max 2 MB)"); return; }
       const r = new FileReader();
-      r.onload = () => { try { data = JSON.parse(r.result); store.saveData(data); toast("JSON imported!"); } catch { toast("Invalid JSON"); } };
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (!parsed || typeof parsed !== "object" || !parsed.brand || !Array.isArray(parsed.tableDishes)) {
+            toast("Invalid backup format");
+            return;
+          }
+          data = parsed;
+          store.saveData(data);
+          toast("JSON imported!");
+        } catch {
+          toast("Invalid JSON");
+        }
+      };
       r.readAsText(f);
     });
     document.getElementById("reset-defaults-btn").addEventListener("click", () => {

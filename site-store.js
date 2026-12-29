@@ -45,21 +45,24 @@
       localStorage.setItem(this.ORDERS_KEY, JSON.stringify(orders));
     },
     getFirebaseConfig() {
-      try {
-        const raw = localStorage.getItem(FB_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (
-            parsed &&
-            parsed.apiKey &&
-            !String(parsed.apiKey).startsWith("REPLACE_WITH") &&
-            parsed.projectId &&
-            !String(parsed.projectId).startsWith("REPLACE_WITH")
-          ) {
-            return parsed;
+      const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+      if (isLocal) {
+        try {
+          const raw = localStorage.getItem(FB_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              parsed.apiKey &&
+              !String(parsed.apiKey).startsWith("REPLACE_WITH") &&
+              parsed.projectId &&
+              !String(parsed.projectId).startsWith("REPLACE_WITH")
+            ) {
+              return parsed;
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
       return window.FIREBASE_CONFIG || {};
     },
     saveFirebaseConfig(cfg) {
