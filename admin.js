@@ -54,9 +54,27 @@
     return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  function saveAll() {
+  async function saveAll() {
     store.saveData(data);
-    toast("Saved! Changes are live.");
+    const saveBtn = document.getElementById("save-all-btn");
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Publishing...";
+    }
+    if (window.MK_DB?.saveSiteConfigToFirestore) {
+      const res = await window.MK_DB.saveSiteConfigToFirestore(data);
+      if (res?.ok) {
+        toast("Published live globally for all users!");
+      } else {
+        toast(`Saved locally only — ${res?.error || "cloud publish failed"}`);
+      }
+    } else {
+      toast("Saved locally.");
+    }
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Changes";
+    }
   }
 
   function readImageAsDataUrl(file, cb) {
@@ -73,13 +91,13 @@
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 600;
+        const max = 420;
         const scale = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement("canvas");
         c.width = Math.round(img.width * scale);
         c.height = Math.round(img.height * scale);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        cb(c.toDataURL("image/jpeg", 0.85));
+        cb(c.toDataURL("image/jpeg", 0.72));
       };
       img.src = reader.result;
     };
@@ -518,8 +536,16 @@
       };
       r.readAsText(f);
     });
-    document.getElementById("reset-defaults-btn").addEventListener("click", () => {
-      if (confirm("Reset all edits back to default menu?")) { store.resetData(); data = store.getDefaults(); toast("Reset complete"); }
+    document.getElementById("reset-defaults-btn").addEventListener("click", async () => {
+      if (confirm("Reset all edits globally back to default menu?")) {
+        store.resetData();
+        if (window.MK_DB?.resetSiteConfigInFirestore) {
+          await window.MK_DB.resetSiteConfigInFirestore();
+        }
+        data = store.getDefaults();
+        render();
+        toast("Reset complete globally");
+      }
     });
   }
 
@@ -594,4 +620,19 @@
 
   const [initTab, initSub] = (location.hash || "#orders").replace("#", "").split(":");
   switchTab(initTab || "orders", initSub || "");
+
+  // Pull latest global Firestore config when Admin Studio opens (so editing from another PC stays in sync)
+  (async () => {
+    for (let attempt = 0; attempt < 15 && !window.MK_DB?.loadSiteConfigFromFirestore; attempt++) {
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    if (!window.MK_DB?.loadSiteConfigFromFirestore) return;
+    const remote = await window.MK_DB.loadSiteConfigFromFirestore();
+    if (remote?.data) {
+      data = remote.data;
+      store.saveData(data);
+      if (remote.version) localStorage.setItem("mk_site_data_ver", remote.version);
+      render();
+    }
+  })();
 })();

@@ -188,6 +188,62 @@ export async function updateOrderPaymentStatusInFirestore(firestoreId, paymentSt
   }
 }
 
+export async function loadSiteConfigFromFirestore() {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    const snap = await getDoc(doc(db, "config", "site"));
+    if (!snap.exists()) return null;
+    const payload = snap.data() || {};
+    if (!payload.data || typeof payload.data !== "object") return null;
+    return {
+      data: payload.data,
+      version: String(payload.version || payload.updatedAt?.toMillis?.() || ""),
+    };
+  } catch (err) {
+    console.warn("Firestore site config read skipped:", err.message);
+    return null;
+  }
+}
+
+export async function saveSiteConfigToFirestore(siteData) {
+  const db = getDb();
+  if (!db) return { ok: false, error: "Firebase not configured" };
+  try {
+    const jsonBytes = new Blob([JSON.stringify(siteData)]).size;
+    if (jsonBytes > 900 * 1024) {
+      return {
+        ok: false,
+        error: `Config is ${Math.round(jsonBytes / 1024)} KB (max ~900 KB for Firestore). Use smaller photos or image URLs.`,
+      };
+    }
+    const version = String(Date.now());
+    await setDoc(doc(db, "config", "site"), {
+      data: siteData,
+      version,
+      updatedAt: serverTimestamp(),
+    });
+    localStorage.setItem("mk_site_data_ver", version);
+    return { ok: true, version };
+  } catch (err) {
+    console.warn("Firestore site config write failed:", err.message);
+    return { ok: false, error: err.message || "Permission denied or network error" };
+  }
+}
+
+export async function resetSiteConfigInFirestore() {
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await deleteDoc(doc(db, "config", "site"));
+    localStorage.removeItem("mk_site_data_ver");
+    return true;
+  } catch (err) {
+    console.warn("Firestore site config reset failed:", err.message);
+    return false;
+  }
+}
+
 // Expose helper on window for non-module scripts (app.js, admin.js)
 window.MK_DB = {
   loadUserProfile,
@@ -198,4 +254,7 @@ window.MK_DB = {
   fetchAllOrdersAdmin,
   updateOrderStatusInFirestore,
   updateOrderPaymentStatusInFirestore,
+  loadSiteConfigFromFirestore,
+  saveSiteConfigToFirestore,
+  resetSiteConfigInFirestore,
 };

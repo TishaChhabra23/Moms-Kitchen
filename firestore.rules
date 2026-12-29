@@ -295,6 +295,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Global Storefront Configuration (menu, images, prices, combos, hours, UPI ID)
+    match /config/site {
+      // Publicly readable by all storefront visitors
+      allow read: if true;
+
+      // Only verified admin can publish, update, or reset global menu & site config
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'version'])
+        && request.resource.data.data is map;
+      allow delete: if isAdmin();
+    }
+
     // Default deny all other collections and paths
     match /{document=**} {
       allow read, write: if false;
