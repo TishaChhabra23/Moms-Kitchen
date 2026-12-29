@@ -191,6 +191,85 @@ function buildSpecialsText(liveData) {
   return `*Today's Homestyle Specials*\n\n${combos.join("\n\n")}\n\nOrder now (COD & UPI QR):\n${STOREFRONT_URL}/#kitchen`;
 }
 
+// Resolve relative asset path into an absolute public HTTPS image URL for WhatsApp
+function toPublicImageUrl(imgPath) {
+  const s = String(imgPath || "").trim();
+  if (!s || s.startsWith("data:")) return `${STOREFRONT_URL}/assets/images/veg-shahi-paneer.jpg`;
+  if (/^https:\/\//i.test(s)) return s;
+  return `${STOREFRONT_URL}/${s.replace(/^\/+/, "")}`;
+}
+
+// Rich WhatsApp Photo Card with "Order now" CTA URL button (opens site inside WhatsApp!)
+function buildDishCtaCardPayload(dish) {
+  const id = dish.id || "";
+  const url = id
+    ? `${STOREFRONT_URL}/?dish=${encodeURIComponent(id)}#set-table`
+    : `${STOREFRONT_URL}/#set-table`;
+  return {
+    type: "interactive",
+    interactive: {
+      type: "cta_url",
+      header: {
+        type: "image",
+        image: { link: toPublicImageUrl(dish.img) },
+      },
+      body: {
+        text: `*${dish.name}* — ₹${dish.price}\n${dish.desc || "100% Pure Veg • Cooked fresh to order"}`,
+      },
+      footer: { text: "Mom's Kitchen • Tap to order inside WhatsApp" },
+      action: {
+        name: "cta_url",
+        parameters: {
+          display_text: "Order now",
+          url,
+        },
+      },
+    },
+  };
+}
+
+// 3-Tap Interactive Feedback Buttons matching reel frame 8
+function buildFeedbackButtonsPayload() {
+  return {
+    type: "interactive",
+    interactive: {
+      type: "button",
+      header: { type: "text", text: "How was your meal?" },
+      body: {
+        text: "Hi! How was your recent order from *Mom's Kitchen*? Your feedback goes straight to our kitchen.",
+      },
+      footer: { text: "Tap once to rate" },
+      action: {
+        buttons: [
+          { type: "reply", reply: { id: "fb_loved", title: "Loved it" } },
+          { type: "reply", reply: { id: "fb_good", title: "It was good" } },
+          { type: "reply", reply: { id: "fb_better", title: "Could be better" } },
+        ],
+      },
+    },
+  };
+}
+
+function getFeaturedDishesForSpecials(liveData) {
+  if (Array.isArray(liveData?.signatureDishes) && liveData.signatureDishes.length) {
+    return liveData.signatureDishes.slice(0, 3);
+  }
+  return [
+    { id: "shahi-paneer", name: "SHAHI PANEER", price: 220, desc: "Velvety cashew-tomato gravy with pure ghee.", img: "assets/images/veg-shahi-paneer.jpg" },
+    { id: "dal-makhani", name: "DAL MAKHANI", price: 200, desc: "Slow-simmered black lentils with homestyle tadka.", img: "assets/images/veg-dal-makhani.jpg" },
+    { id: "veg-biryani", name: "VEG BIRYANI", price: 170, desc: "Fragrant basmati rice layered with fresh veggies & mint.", img: "assets/images/veg-biryani.jpg" },
+  ];
+}
+
+function getFeaturedDishForCategory(catId, liveData) {
+  const cleanId = catId.replace(/^cat_/, "");
+  if (Array.isArray(liveData?.tableDishes)) {
+    const match = liveData.tableDishes.find((d) => d.category === cleanId);
+    if (match) return match;
+  }
+  return getFeaturedDishesForSpecials(liveData)[0];
+}
+
 async function handleIncomingMessage(msg, liveData) {
   const from = msg.from;
   if (!from) return;
@@ -198,24 +277,56 @@ async function handleIncomingMessage(msg, liveData) {
   const textBody = (msg.text?.body || "").trim().toLowerCase();
   const replyId = msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || "";
 
-  // 1. Category selected from list menu
-  if (replyId.startsWith("cat_")) {
+  // 1. 3-Tap Feedback button replies
+  if (replyId === "fb_loved") {
     return sendWhatsAppMessage(from, {
       type: "text",
-      text: { body: buildCategoryItemsText(replyId, liveData), preview_url: true },
+      text: {
+        body: `Thank you so much for rating us *Loved it!* (5/5)\n\nNext time you're hungry, order fresh in 2 taps:\n${STOREFRONT_URL}/#set-table`,
+        preview_url: false,
+      },
+    });
+  }
+  if (replyId === "fb_good") {
+    return sendWhatsAppMessage(from, {
+      type: "text",
+      text: {
+        body: `Thank you for the feedback! We're glad you enjoyed your meal. Tell us anytime if we can make it even better!\n\n${STOREFRONT_URL}`,
+        preview_url: false,
+      },
+    });
+  }
+  if (replyId === "fb_better") {
+    return sendWhatsAppMessage(from, {
+      type: "text",
+      text: {
+        body: `Sorry it wasn't perfect this time. Please reply with what we can improve — our kitchen reads every message personally.`,
+        preview_url: false,
+      },
     });
   }
 
-  // 2. Interactive button taps
+  // 2. Category selected from list menu -> item list + rich photo card with "Order now"
+  if (replyId.startsWith("cat_")) {
+    await sendWhatsAppMessage(from, {
+      type: "text",
+      text: { body: buildCategoryItemsText(replyId, liveData), preview_url: false },
+    });
+    const featured = getFeaturedDishForCategory(replyId, liveData);
+    return sendWhatsAppMessage(from, buildDishCtaCardPayload(featured));
+  }
+
+  // 3. Interactive button taps
   if (replyId === "btn_menu" || /\b(menu|rate|price|items|khana|food)\b/.test(textBody)) {
     return sendWhatsAppMessage(from, buildCategoriesListPayload(liveData));
   }
 
   if (replyId === "btn_specials" || /\b(special|combo|thali|offer|today)\b/.test(textBody)) {
-    return sendWhatsAppMessage(from, {
-      type: "text",
-      text: { body: buildSpecialsText(liveData), preview_url: true },
-    });
+    const featured = getFeaturedDishesForSpecials(liveData);
+    for (const dish of featured) {
+      await sendWhatsAppMessage(from, buildDishCtaCardPayload(dish));
+    }
+    return { ok: true };
   }
 
   if (replyId === "btn_order" || /\b(order|buy|book|delivery|checkout)\b/.test(textBody)) {
@@ -228,18 +339,23 @@ async function handleIncomingMessage(msg, liveData) {
     });
   }
 
-  // 3. Track order inquiry
+  // 4. Ask for feedback interactively
+  if (/\b(feedback|rate|review|rating)\b/.test(textBody)) {
+    return sendWhatsAppMessage(from, buildFeedbackButtonsPayload());
+  }
+
+  // 5. Track order inquiry
   if (/#?mk-\d{4}/i.test(textBody) || /\b(track|status|where is my order)\b/.test(textBody)) {
     return sendWhatsAppMessage(from, {
       type: "text",
       text: {
-        body: `You can view live status (*Confirmed → Preparing → Out for Delivery → Delivered*) for all your orders here:\n\n${STOREFRONT_URL}/profile.html#orders`,
+        body: `You can view live status (Confirmed -> Preparing -> Out for Delivery -> Delivered) for all your orders here:\n\n${STOREFRONT_URL}/profile.html#orders`,
         preview_url: true,
       },
     });
   }
 
-  // 4. Customer feedback reply
+  // 6. Customer feedback text reply
   if (/\b(loved|amazing|delicious|great|tasty|5 star|good)\b/.test(textBody)) {
     return sendWhatsAppMessage(from, {
       type: "text",
@@ -250,7 +366,7 @@ async function handleIncomingMessage(msg, liveData) {
     });
   }
 
-  // 5. Default welcome menu with buttons (24x7 instant reply!)
+  // 7. Default welcome menu with buttons (24x7 instant reply!)
   return sendWhatsAppMessage(from, buildWelcomePayload());
 }
 
@@ -308,9 +424,12 @@ module.exports = async function handler(req, res) {
 // Export helpers for local automated testing
 module.exports._test = {
   fromFirestoreValue,
+  toPublicImageUrl,
   buildWelcomePayload,
   buildCategoriesListPayload,
   buildCategoryItemsText,
   buildSpecialsText,
+  buildDishCtaCardPayload,
+  buildFeedbackButtonsPayload,
   verifyMetaSignature,
 };

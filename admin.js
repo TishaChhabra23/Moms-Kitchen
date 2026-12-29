@@ -12,6 +12,7 @@
 
   const tabs = {
     orders: { title: "Orders", sub: "Incoming Google-verified customer orders.", subs: [] },
+    pos: { title: "Quick Bill (POS)", sub: "Tap dishes for walk-in or phone orders, take Cash/UPI, and send the bill on WhatsApp.", subs: [] },
     menu: {
       title: "Menu & Combos",
       sub: "Click any row to edit price, photo, or description.",
@@ -147,6 +148,7 @@
 
   function render() {
     if (activeTab === "orders") return renderOrders();
+    if (activeTab === "pos") return renderQuickBill();
     if (activeTab === "menu") {
       if (activeSub === "categories") return renderCategories();
       if (activeSub === "combos") return renderSimpleAccordion("combo", data.combos, [
@@ -288,6 +290,139 @@
         if (hit) { hit.status = sel.value; store.saveOrders(local); }
         toast(`Status updated to ${sel.value}`);
       });
+    });
+  }
+
+  // ---------- QUICK BILL (MINI-POS FOR WALK-IN / PHONE ORDERS) ----------
+  let posCart = {};
+  let posSearch = "";
+  let posPayMethod = "UPI";
+  function renderQuickBill() {
+    const filtered = data.tableDishes.filter((d) =>
+      !posSearch || d.name.toLowerCase().includes(posSearch.toLowerCase()) || d.category.toLowerCase().includes(posSearch.toLowerCase())
+    );
+    const lines = Object.entries(posCart)
+      .map(([id, qty]) => ({ dish: data.tableDishes.find((d) => d.id === id), qty }))
+      .filter((x) => x.dish && x.qty > 0);
+    const total = lines.reduce((s, x) => s + x.dish.price * x.qty, 0);
+    const upiId = data.payment?.upiId || "9336501063@yescred";
+    const payeeName = data.payment?.payeeName || "Tisha Chhabra";
+    const upiParams = new URLSearchParams({ pa: upiId, pn: payeeName, cu: "INR", tn: "Moms Kitchen Counter Bill" });
+    if (total > 0) upiParams.set("am", total.toFixed(2));
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(`upi://pay?${upiParams.toString()}`)}`;
+
+    contentEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,0.9fr);gap:18px;align-items:start;">
+        <div class="panel" style="margin:0;">
+          <h3>Tap Dishes to Start Bill</h3>
+          <input type="search" id="pos-search" placeholder="Search dish or category..." value="${esc(posSearch)}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;" />
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;max-height:540px;overflow-y:auto;">
+            ${filtered.map((d) => `
+              <button type="button" data-pos-add="${esc(d.id)}" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:left;cursor:pointer;">
+                <img src="${esc(d.img)}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:12px;font-weight:800;color:var(--maroon);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.name)}</div>
+                  <div style="font-size:12px;font-weight:700;color:#b80f2d;">₹${d.price}</div>
+                </div>
+                <span style="font-weight:900;font-size:18px;color:var(--maroon);">+</span>
+              </button>`).join("")}
+          </div>
+        </div>
+
+        <div class="panel" style="margin:0;position:sticky;top:20px;">
+          <h3>Current Bill</h3>
+          ${!lines.length
+            ? `<p style="font-size:13px;color:var(--muted);margin:8px 0 14px;">Tap any dish on the left to build a counter or phone bill.</p>`
+            : `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                ${lines.map((l) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding-bottom:6px;border-bottom:1px dashed var(--border);">
+                    <span style="font-weight:700;flex:1;">${esc(l.dish.name)}</span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <button type="button" data-pos-dec="${esc(l.dish.id)}" style="width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:#fff;cursor:pointer;">−</button>
+                      <strong>${l.qty}</strong>
+                      <button type="button" data-pos-add="${esc(l.dish.id)}" style="width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:#fff;cursor:pointer;">+</button>
+                    </div>
+                    <strong>₹${(l.dish.price * l.qty).toLocaleString("en-IN")}</strong>
+                  </div>`).join("")}
+              </div>`}
+
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:900;color:#b80f2d;margin:10px 0 14px;">
+            <span>TOTAL</span>
+            <span>₹${total.toLocaleString("en-IN")}</span>
+          </div>
+
+          <div class="field"><label>Customer Name</label><input id="pos-name" type="text" placeholder="e.g. Amit" /></div>
+          <div class="field"><label>WhatsApp Number</label><input id="pos-phone" type="tel" placeholder="+91 98765 43210" /></div>
+          <div style="display:flex;gap:8px;margin:10px 0 12px;">
+            <button type="button" data-pos-pay="UPI" class="${posPayMethod === "UPI" ? "btn-primary" : "btn-secondary"}" style="flex:1;">UPI QR</button>
+            <button type="button" data-pos-pay="COD" class="${posPayMethod === "COD" ? "btn-primary" : "btn-secondary"}" style="flex:1;">Cash Paid</button>
+          </div>
+          ${posPayMethod === "UPI" && total > 0 ? `<div style="text-align:center;background:#fff;padding:10px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;"><img src="${esc(qrSrc)}" width="140" height="140" alt="UPI QR" /><div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:4px;">${esc(upiId)}</div></div>` : ""}
+          <button type="button" class="btn-primary" id="pos-save-send" style="width:100%;justify-content:center;">Save Sale &amp; Send WhatsApp Bill →</button>
+        </div>
+      </div>`;
+
+    document.getElementById("pos-search").addEventListener("input", (e) => { posSearch = e.target.value; renderQuickBill(); });
+    contentEl.querySelectorAll("[data-pos-add]").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.posAdd;
+      posCart[id] = (posCart[id] || 0) + 1;
+      renderQuickBill();
+    }));
+    contentEl.querySelectorAll("[data-pos-dec]").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.posDec;
+      posCart[id] = Math.max(0, (posCart[id] || 0) - 1);
+      if (!posCart[id]) delete posCart[id];
+      renderQuickBill();
+    }));
+    contentEl.querySelectorAll("[data-pos-pay]").forEach((b) => b.addEventListener("click", () => {
+      posPayMethod = b.dataset.posPay;
+      renderQuickBill();
+    }));
+    document.getElementById("pos-save-send").addEventListener("click", async () => {
+      if (!lines.length) { toast("Add at least one dish first."); return; }
+      const cName = document.getElementById("pos-name").value.trim() || "Walk-in Customer";
+      const cPhone = document.getElementById("pos-phone").value.trim();
+      const digits = cPhone.replace(/\D/g, "");
+      if (digits.length < 10) { toast("Enter a valid 10-digit WhatsApp number."); return; }
+      const ref = `#MK-${Math.floor(1000 + Math.random() * 9000)}`;
+      const adminUser = JSON.parse(localStorage.getItem(store.USER_KEY) || "null") || {};
+      const orderRecord = {
+        ref,
+        createdAt: new Date().toISOString(),
+        customerName: cName,
+        email: adminUser.email || "",
+        uid: adminUser.uid || "",
+        phone: cPhone,
+        date: "Counter",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        servings: 1,
+        fulfilment: "Counter / Walk-in",
+        items: lines.map((l) => ({ name: l.dish.name, qty: l.qty, price: l.dish.price })),
+        total,
+        status: "Pending",
+        paymentMethod: posPayMethod,
+        paymentStatus: posPayMethod === "UPI" ? "Awaiting Verification" : "COD Pending",
+      };
+      store.addOrder(orderRecord);
+      if (window.MK_DB?.createOrderInFirestore && orderRecord.uid) {
+        const fid = await window.MK_DB.createOrderInFirestore(orderRecord);
+        if (fid) {
+          await window.MK_DB.updateOrderStatusInFirestore?.(fid, "Completed");
+          await window.MK_DB.updateOrderPaymentStatusInFirestore?.(fid, "Paid");
+        }
+      }
+      const waPhone = digits.length === 10 ? `91${digits}` : digits;
+      const msg = [
+        `Namaste ${cName}! Thank you for visiting Mom's Kitchen`,
+        `Bill: ${ref}`,
+        `Items: ${lines.map((l) => `${l.qty}x ${l.dish.name}`).join(", ")}`,
+        `Total Paid: ₹${total.toLocaleString("en-IN")} (${posPayMethod === "UPI" ? "UPI" : "Cash"})`,
+        `Next time, order from home in 2 taps: https://moms-kitchen-one.vercel.app/`,
+      ].join("\n");
+      posCart = {};
+      toast(`Bill ${ref} saved!`);
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      renderQuickBill();
     });
   }
 

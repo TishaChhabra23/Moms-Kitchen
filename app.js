@@ -834,6 +834,33 @@
   renderTableTabs();
   renderPickerList();
   renderCustomTable();
+
+  // Direct-to-dish deep link from WhatsApp photo cards (?dish=shahi-paneer)
+  try {
+    const deepDishId = new URLSearchParams(location.search).get("dish");
+    if (deepDishId) {
+      const targetDish = (DATA.tableDishes || []).find((d) => d.id === deepDishId);
+      if (targetDish) {
+        activeTableCat = targetDish.category;
+        renderTableTabs();
+        renderPickerList();
+        setTimeout(() => {
+          document.getElementById("set-table")?.scrollIntoView({ behavior: "smooth" });
+          const targetRow = $(`.btn-fav[data-fav-id="${deepDishId}"]`)?.closest(".picker-item");
+          if (targetRow) {
+            targetRow.style.outline = "2px solid #ffb800";
+            targetRow.style.borderRadius = "12px";
+            targetRow.style.background = "rgba(255, 184, 0, 0.14)";
+            targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(() => {
+              targetRow.style.outline = "";
+              targetRow.style.background = "";
+            }, 3500);
+          }
+        }, 1250);
+      }
+    }
+  } catch {}
   renderTicket();
 
   // ---------- 3. COMBOS & KITCHEN EMBERS ----------
