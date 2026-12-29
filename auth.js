@@ -46,11 +46,13 @@ if (isConfigured) {
         localStorage.removeItem(window.MK_STORE.USER_KEY);
       }
       updateAuthUI();
-      if (currentUser && pendingOrderCallback) {
-        const cb = pendingOrderCallback;
-        pendingOrderCallback = null;
+      if (currentUser) {
         closeAuthModal();
-        cb(currentUser);
+        if (pendingOrderCallback) {
+          const cb = pendingOrderCallback;
+          pendingOrderCallback = null;
+          cb(currentUser);
+        }
       }
     });
   } catch (err) {
@@ -149,8 +151,9 @@ async function handleGoogleSignIn() {
   try {
     if (errEl) errEl.textContent = "Opening Google Sign-In...";
     const result = await signInWithPopup(auth, provider);
-    if (result?.user && errEl) {
-      errEl.textContent = "";
+    if (result?.user) {
+      if (errEl) errEl.textContent = "";
+      closeAuthModal();
     }
   } catch (err) {
     console.error("Google Sign-In error:", err);
