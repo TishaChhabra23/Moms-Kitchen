@@ -1755,8 +1755,8 @@ a {
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* ---------- 5. COCKTAIL REEL ---------- */
-.cocktail-section {
+/* ---------- 5. JOURNEY REEL ---------- */
+.journey-section {
   position: relative;
   background: var(--white);
 }
@@ -1782,12 +1782,12 @@ a {
   fill: var(--white);
 }
 
-.cocktail-pin-outer {
+.journey-pin-outer {
   position: relative;
   height: 220vh;
 }
 
-.cocktail-pin-sticky {
+.journey-pin-sticky {
   position: sticky;
   top: 72px;
   height: calc(100vh - 72px);
@@ -1801,11 +1801,11 @@ a {
   touch-action: pan-y;
 }
 
-.cocktail-pin-sticky:active {
+.journey-pin-sticky:active {
   cursor: grabbing;
 }
 
-.cocktail-bg-headline {
+.journey-bg-headline {
   position: absolute;
   top: 32px;
   left: 36px;
@@ -2204,7 +2204,7 @@ a {
   background: var(--gold);
 }
 
-/* ---------- 8. FIRE & STEAM WIPE ---------- */
+/* ---------- 8. TADKA & DUM WIPE ---------- */
 .fire-steam-section {
   position: relative;
   padding: 46px 36px 56px;

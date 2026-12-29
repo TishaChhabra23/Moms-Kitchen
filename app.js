@@ -919,7 +919,7 @@
 
   // ---------- 4. DINING STRIPS (MOBILE TAP VS SCROLL) ----------
   const stripsWrap = $("#dining-strips");
-  let openStripIndex = 1; // Dim Sum open by default
+  let openStripIndex = 1; // Fresh Tadka open by default
   let tapLockedScrollY = null;
 
   if (stripsWrap) {
@@ -976,7 +976,7 @@
   );
 
   // ---------- 5. FROM THE SPICE JAR TO YOUR TABLE (JOURNEY) ----------
-  const cocktailTrack = $("#cocktail-track");
+  const journeyTrack = $("#journey-track");
   const journeyBarsEl = $("#journey-bars");
   const waveProgressPath = $("#journey-wave-progress");
   const journeySteps = DATA.journeySteps || [];
@@ -988,7 +988,7 @@
     waveProgressPath.style.strokeDashoffset = `${waveTotalLen}`;
   }
 
-  if (cocktailTrack && journeySteps.length) {
+  if (journeyTrack && journeySteps.length) {
     journeySteps.forEach((step, idx) => {
       const card = document.createElement("article");
       card.className = `journey-card ${idx % 2 === 1 ? "is-even" : "is-odd"} ${idx === 0 ? "is-active" : ""}`;
@@ -1005,7 +1005,7 @@
         <p>${step.desc}</p>
       `;
       card.addEventListener("click", () => scrollToJourneyStep(idx));
-      cocktailTrack.appendChild(card);
+      journeyTrack.appendChild(card);
 
       if (journeyBarsEl) {
         const bar = document.createElement("span");
@@ -1016,68 +1016,68 @@
   }
 
   // Pinned horizontal journey reel
-  const cocktailPin = $("#cocktail-pin-outer");
-  const progressNum = $("#cocktail-progress-num");
+  const journeyPin = $("#journey-pin-outer");
+  const progressNum = $("#journey-progress-num");
   let reelTop = 0;
   let reelSpan = 1;
   let maxTrackX = 0;
   let currentTrackX = 0;
   let lastJourneyIdx = -1;
 
-  function measureCocktailReel() {
-    if (!cocktailPin || !cocktailTrack) return;
-    maxTrackX = Math.max(0, cocktailTrack.scrollWidth - window.innerWidth + 120);
+  function measureJourneyReel() {
+    if (!journeyPin || !journeyTrack) return;
+    maxTrackX = Math.max(0, journeyTrack.scrollWidth - window.innerWidth + 120);
     const desiredHeight = Math.round(window.innerHeight + Math.max(520, maxTrackX * 1.15));
-    cocktailPin.style.height = `${Math.max(window.innerHeight * 1.8, desiredHeight)}px`;
-    reelTop = cocktailPin.getBoundingClientRect().top + window.scrollY;
-    reelSpan = Math.max(1, cocktailPin.offsetHeight - window.innerHeight);
+    journeyPin.style.height = `${Math.max(window.innerHeight * 1.8, desiredHeight)}px`;
+    reelTop = journeyPin.getBoundingClientRect().top + window.scrollY;
+    reelSpan = Math.max(1, journeyPin.offsetHeight - window.innerHeight);
   }
-  measureCocktailReel();
-  window.addEventListener("load", measureCocktailReel);
-  window.addEventListener("resize", measureCocktailReel);
+  measureJourneyReel();
+  window.addEventListener("load", measureJourneyReel);
+  window.addEventListener("resize", measureJourneyReel);
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => measureCocktailReel()).observe(document.body);
+    new ResizeObserver(() => measureJourneyReel()).observe(document.body);
   }
 
   function scrollToJourneyStep(idx) {
-    measureCocktailReel();
+    measureJourneyReel();
     const frac = journeySteps.length > 1 ? idx / (journeySteps.length - 1) : 0;
     window.scrollTo({ top: reelTop + frac * reelSpan, behavior: "smooth" });
   }
 
   // Pointer drag horizontally to scrub the journey reel
-  const cocktailSticky = $(".cocktail-pin-sticky");
-  if (cocktailSticky && cocktailPin) {
+  const journeySticky = $(".journey-pin-sticky");
+  if (journeySticky && journeyPin) {
     let draggingReel = false;
     let dragStartX = 0;
     let dragStartScrollY = 0;
-    cocktailSticky.addEventListener("pointerdown", (e) => {
+    journeySticky.addEventListener("pointerdown", (e) => {
       if (e.target.closest(".journey-card")) return;
       draggingReel = true;
       dragStartX = e.clientX;
       dragStartScrollY = window.scrollY;
-      cocktailSticky.setPointerCapture(e.pointerId);
+      journeySticky.setPointerCapture(e.pointerId);
     });
-    cocktailSticky.addEventListener("pointermove", (e) => {
+    journeySticky.addEventListener("pointermove", (e) => {
       if (!draggingReel) return;
       const dx = e.clientX - dragStartX;
       window.scrollTo({ top: dragStartScrollY - dx * 1.4, behavior: "instant" });
     });
     const endReelDrag = () => { draggingReel = false; };
-    cocktailSticky.addEventListener("pointerup", endReelDrag);
-    cocktailSticky.addEventListener("pointercancel", endReelDrag);
+    journeySticky.addEventListener("pointerup", endReelDrag);
+    journeySticky.addEventListener("pointercancel", endReelDrag);
   }
 
-  function animateCocktailReel() {
-    if (cocktailPin && cocktailTrack && journeySteps.length) {
-      reelTop = cocktailPin.getBoundingClientRect().top + window.scrollY;
+  function animateJourneyReel() {
+    if (journeyPin && journeyTrack && journeySteps.length) {
+      reelTop = journeyPin.getBoundingClientRect().top + window.scrollY;
       const rawP = (window.scrollY - reelTop) / reelSpan;
       const p = Math.max(0, Math.min(1, rawP));
       const targetX = -p * maxTrackX;
 
       if (Math.abs(targetX - currentTrackX) > 0.25) {
         currentTrackX += (targetX - currentTrackX) * 0.14;
-        cocktailTrack.style.transform = `translate3d(${currentTrackX.toFixed(1)}px, 0, 0)`;
+        journeyTrack.style.transform = `translate3d(${currentTrackX.toFixed(1)}px, 0, 0)`;
       }
 
       // Draw golden wave curve smoothly with scroll progress
@@ -1088,7 +1088,7 @@
       const activeIdx = Math.min(journeySteps.length - 1, Math.max(0, Math.round(p * (journeySteps.length - 1))));
       if (activeIdx !== lastJourneyIdx) {
         lastJourneyIdx = activeIdx;
-        $$(".journey-card", cocktailTrack).forEach((card, i) => {
+        $$(".journey-card", journeyTrack).forEach((card, i) => {
           card.classList.toggle("is-active", i === activeIdx);
           card.classList.toggle("is-done", i < activeIdx);
         });
@@ -1101,9 +1101,9 @@
         if (progressNum) progressNum.textContent = journeySteps[activeIdx].node;
       }
     }
-    requestAnimationFrame(animateCocktailReel);
+    requestAnimationFrame(animateJourneyReel);
   }
-  requestAnimationFrame(animateCocktailReel);
+  requestAnimationFrame(animateJourneyReel);
 
   // Jelly Ribbon subtle sway
   const jellyBg = $("#jelly-ribbon-bg");
@@ -1321,7 +1321,7 @@
   }
   requestAnimationFrame(animateBook);
 
-  // ---------- 8. FIRE & STEAM WIPE ----------
+  // ---------- 8. TADKA & DUM WIPE ----------
   const wipeFrame = $("#wipe-frame");
   const wipeFire = $("#wipe-fire-layer");
   const wipeDivider = $("#wipe-divider");
