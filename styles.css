@@ -4007,6 +4007,11 @@ body::after {
   text-overflow: ellipsis;
 }
 
+.dd-item[hidden],
+.dd-admin[hidden] {
+  display: none !important;
+}
+
 .dd-item {
   width: 100%;
   display: block;

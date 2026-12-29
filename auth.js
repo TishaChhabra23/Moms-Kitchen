@@ -248,7 +248,12 @@ function updateAuthUI() {
   const nameInput = document.getElementById("guest-name");
 
   const allowed = isAdminUser(currentUser);
-  if (ddAdminLink) ddAdminLink.hidden = !allowed;
+  if (ddAdminLink) {
+    ddAdminLink.hidden = !allowed;
+    ddAdminLink.style.display = allowed ? "" : "none";
+    if (allowed) ddAdminLink.removeAttribute("aria-disabled");
+    else ddAdminLink.setAttribute("aria-disabled", "true");
+  }
 
   if (navBtn) {
     if (currentUser) {
