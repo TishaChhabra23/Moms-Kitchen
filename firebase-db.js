@@ -115,7 +115,7 @@ export async function createOrderInFirestore(orderRecord) {
   try {
     const ref = await addDoc(collection(db, "orders"), {
       ...orderRecord,
-      createdAtServer: serverTimestamp(),
+      createdAt: serverTimestamp(),
     });
     return ref.id;
   } catch (err) {
