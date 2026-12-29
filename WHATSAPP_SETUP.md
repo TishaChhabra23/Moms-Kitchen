@@ -11,7 +11,9 @@ It costs **₹0/month** for 24×7 instant menu auto-replies, interactive categor
 
 ## 5-Minute Setup (Test With Meta's Free Test Number First)
 
-1. Go to **https://developers.facebook.com/apps/** → **Create App** → choose **Other** → **Business**.
+1. Go to **https://developers.facebook.com/** → click **Login** (top-right) and sign in with your Facebook/Meta account.
+   - *(If it's your first time, click **Get Started** to enable your free Meta Developer account — `/apps/` shows a "link may be broken" page until you're logged in.)*
+   - Then click **My Apps → Create App** → choose **Other** → **Business**.
 2. Add the **WhatsApp** product to the app.
 3. Under **WhatsApp → API Setup**, copy:
    - **Temporary access token** → save as `WHATSAPP_TOKEN`
