@@ -224,10 +224,10 @@ window.SITE_DATA = {
     { id: "paneer-butter-masala", category: "sabzis", name: "PANEER BUTTER MASALA", price: 220, veg: true, desc: "Rich buttery tomato gravy with soft cottage cheese (approx. 250 g).", img: "assets/images/veg-pav-bhaji.jpg" },
 
     // 2. Dal and Legumes (approx. 250 g)
-    { id: "dal-tadka", category: "dal", name: "DAL TADKA", price: 140, veg: true, desc: "Yellow dal tempered with ghee, jeera, garlic & red chilli (approx. 250 g).", img: "assets/images/veg-dal-makhani.jpg" },
-    { id: "dal-fry", category: "dal", name: "DAL FRY", price: 140, veg: true, desc: "Classic onion-tomato sautéed yellow lentils (approx. 250 g).", img: "assets/images/veg-dal-makhani.jpg" },
+    { id: "dal-tadka", category: "dal", name: "DAL TADKA", price: 140, veg: true, desc: "Yellow dal tempered with ghee, jeera, garlic & red chilli (approx. 250 g).", img: "assets/images/veg-dal-tadka.jpg" },
+    { id: "dal-fry", category: "dal", name: "DAL FRY", price: 140, veg: true, desc: "Classic onion-tomato sautéed yellow lentils (approx. 250 g).", img: "assets/images/veg-dal-fry.jpg" },
     { id: "dal-makhani", category: "dal", name: "DAL MAKHANI", price: 180, veg: true, desc: "Slow-simmered black urad dal finished with butter (approx. 250 g).", img: "assets/images/veg-dal-makhani.jpg" },
-    { id: "chana-dal", category: "dal", name: "CHANA DAL", price: 130, veg: true, desc: "Wholesome Bengal gram cooked homestyle with ginger (approx. 250 g).", img: "assets/images/veg-kadhi.jpg" },
+    { id: "chana-dal", category: "dal", name: "CHANA DAL", price: 130, veg: true, desc: "Wholesome Bengal gram cooked homestyle with ginger (approx. 250 g).", img: "assets/images/veg-chana-dal.jpg" },
     { id: "rajma-masala", category: "dal", name: "RAJMA MASALA", price: 160, veg: true, desc: "Punjabi red kidney beans in thick tomato-onion masala (approx. 250 g).", img: "assets/images/veg-rajma.jpg" },
     { id: "punjabi-chole", category: "dal", name: "PUNJABI CHOLE", price: 160, veg: true, desc: "Spiced chickpeas simmered in dark aromatic masala (approx. 250 g).", img: "assets/images/veg-chole-bhature.jpg" },
     { id: "kala-chana", category: "dal", name: "KALA CHANA", price: 150, veg: true, desc: "Protein-rich black chickpeas in tangy homestyle gravy (approx. 250 g).", img: "assets/images/veg-chole-bhature.jpg" },
@@ -242,12 +242,12 @@ window.SITE_DATA = {
     { id: "laccha-paratha", category: "parathas", name: "LACCHA PARATHA", price: 60, veg: true, desc: "Flaky multi-layered crispy wheat paratha (1 pc).", img: "assets/images/veg-roti-v2.jpg" },
 
     // 4. Roti and Breads
-    { id: "plain-roti", category: "breads", name: "PLAIN ROTI", price: 15, veg: true, desc: "Soft tawa whole-wheat phulka (per piece).", img: "assets/images/veg-roti-v2.jpg" },
-    { id: "ghee-roti", category: "breads", name: "GHEE ROTI", price: 20, veg: true, desc: "Warm tawa roti brushed with pure ghee (per piece).", img: "assets/images/veg-roti-v2.jpg" },
-    { id: "butter-roti", category: "breads", name: "BUTTER ROTI", price: 25, veg: true, desc: "Fresh roti glazed with melting butter (per piece).", img: "assets/images/veg-roti-v2.jpg" },
-    { id: "missi-roti", category: "breads", name: "MISSI ROTI", price: 35, veg: true, desc: "Gram flour & spice-kneaded savoury flatbread (per piece).", img: "assets/images/veg-roti-v2.jpg" },
-    { id: "plain-poori", category: "breads", name: "PLAIN POORI (2 PCS)", price: 35, veg: true, desc: "Fluffy golden deep-fried wheat pooris (2 pcs).", img: "assets/images/veg-chole-bhature.jpg" },
-    { id: "bedmi-poori", category: "breads", name: "BEDMI POORI (2 PCS)", price: 50, veg: true, desc: "Crisp spiced urad-dal stuffed pooris (2 pcs).", img: "assets/images/veg-chole-bhature.jpg" },
+    { id: "plain-roti", category: "breads", name: "PLAIN ROTI", price: 15, veg: true, desc: "Soft tawa whole-wheat phulka (per piece).", img: "assets/images/veg-plain-roti.jpg" },
+    { id: "ghee-roti", category: "breads", name: "GHEE ROTI", price: 20, veg: true, desc: "Warm tawa roti brushed with pure ghee (per piece).", img: "assets/images/veg-ghee-roti.jpg" },
+    { id: "butter-roti", category: "breads", name: "BUTTER ROTI", price: 25, veg: true, desc: "Fresh roti glazed with melting butter (per piece).", img: "assets/images/veg-butter-roti.jpg" },
+    { id: "missi-roti", category: "breads", name: "MISSI ROTI", price: 35, veg: true, desc: "Gram flour & spice-kneaded savoury flatbread (per piece).", img: "assets/images/veg-missi-roti.jpg" },
+    { id: "plain-poori", category: "breads", name: "PLAIN POORI (2 PCS)", price: 35, veg: true, desc: "Fluffy golden deep-fried wheat pooris (2 pcs).", img: "assets/images/veg-plain-poori.jpg" },
+    { id: "bedmi-poori", category: "breads", name: "BEDMI POORI (2 PCS)", price: 50, veg: true, desc: "Crisp spiced urad-dal stuffed pooris (2 pcs).", img: "assets/images/veg-bedmi-poori.jpg" },
 
     // 5. Rice
     { id: "steamed-rice", category: "rice", name: "STEAMED RICE", price: 90, veg: true, desc: "Fluffy long-grain steamed basmati rice (per serving).", img: "assets/images/veg-jeera-rice.jpg" },
@@ -264,12 +264,12 @@ window.SITE_DATA = {
     { id: "bread-pakora", category: "breakfast", name: "BREAD PAKORA (2 PCS)", price: 80, veg: true, desc: "Crispy batter-fried spiced potato stuffed bread.", img: "assets/images/veg-pakora.jpg" },
 
     // 7. Snacks
-    { id: "aloo-samosa", category: "snacks", name: "ALOO SAMOSA (2 PCS)", price: 50, veg: true, desc: "Flaky golden samosas stuffed with spiced potato & peas.", img: "assets/images/veg-pakora.jpg" },
+    { id: "aloo-samosa", category: "snacks", name: "ALOO SAMOSA (2 PCS)", price: 50, veg: true, desc: "Flaky golden samosas stuffed with spiced potato & peas.", img: "assets/images/veg-samosa.jpg" },
     { id: "aloo-tikki", category: "snacks", name: "ALOO TIKKI (2 PCS)", price: 80, veg: true, desc: "Crispy pan-seared potato patties served hot.", img: "assets/images/veg-tikki.jpg" },
     { id: "pyaz-pakora", category: "snacks", name: "PYAZ PAKORA", price: 90, veg: true, desc: "Crunchy spiced onion fritters in gram-flour batter.", img: "assets/images/veg-pakora.jpg" },
     { id: "paneer-pakora", category: "snacks", name: "PANEER PAKORA", price: 150, veg: true, desc: "Soft paneer slabs dipped in spiced besan and crisped.", img: "assets/images/veg-pakora.jpg" },
-    { id: "dahi-bhalla", category: "snacks", name: "DAHI BHALLA (2 PCS)", price: 100, veg: true, desc: "Soft lentil dumplings in chilled spiced dahi & chutneys.", img: "assets/images/veg-tikki.jpg" },
-    { id: "veg-sandwich", category: "snacks", name: "VEG SANDWICH", price: 90, veg: true, desc: "Fresh cucumber, tomato & potato homestyle sandwich.", img: "assets/images/veg-aloo-paratha.jpg" },
+    { id: "dahi-bhalla", category: "snacks", name: "DAHI BHALLA (2 PCS)", price: 100, veg: true, desc: "Soft lentil dumplings in chilled spiced dahi & chutneys.", img: "assets/images/veg-dahi-bhalla.jpg" },
+    { id: "veg-sandwich", category: "snacks", name: "VEG SANDWICH", price: 90, veg: true, desc: "Fresh cucumber, tomato & potato homestyle sandwich.", img: "assets/images/veg-sandwich.jpg" },
     { id: "pav-bhaji", category: "snacks", name: "PAV BHAJI", price: 140, veg: true, desc: "Buttery spiced vegetable bhaji with soft toasted pav.", img: "assets/images/veg-pav-bhaji.jpg" },
 
     // 8. Sweets
@@ -278,7 +278,7 @@ window.SITE_DATA = {
     { id: "suji-halwa", category: "sweets", name: "SUJI HALWA", price: 70, veg: true, desc: "Aromatic ghee-roasted semolina halwa with cardamom.", img: "assets/images/veg-gajar-halwa.jpg" },
     { id: "rice-kheer", category: "sweets", name: "RICE KHEER", price: 80, veg: true, desc: "Chilled slow-simmered milk pudding with basmati rice.", img: "assets/images/veg-gajar-halwa.jpg" },
     { id: "besan-ladoo", category: "sweets", name: "BESAN LADOO (2 PCS)", price: 70, veg: true, desc: "Roasted gram-flour & pure ghee homemade ladoos.", img: "assets/images/veg-ladoo.jpg" },
-    { id: "rasmalai", category: "sweets", name: "RASMALAI (2 PCS)", price: 100, veg: true, desc: "Soft chenna discs steeped in saffron-cardamom milk.", img: "assets/images/veg-gulab-jamun.jpg" },
+    { id: "rasmalai", category: "sweets", name: "RASMALAI (2 PCS)", price: 100, veg: true, desc: "Soft chenna discs steeped in saffron-cardamom milk.", img: "assets/images/veg-rasmalai.jpg" },
 
     // 9. Meal Combos from PDF
     { id: "combo-ghar-thali", category: "combos", name: "GHAR KA KHANA THALI", price: 220, veg: true, desc: "4 roti + dal + seasonal sabzi + rice + salad + achar.", img: "assets/images/veg-thali.jpg" },

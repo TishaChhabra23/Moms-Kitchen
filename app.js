@@ -1151,7 +1151,7 @@
       chip.type = "button";
       chip.className = `chapter-chip ${idx === 0 ? "is-active" : ""}`;
       chip.textContent = ch.chip;
-      chip.addEventListener("click", () => scrollToChapter(idx));
+      chip.addEventListener("click", () => goToChapter(idx));
       chipsEl.appendChild(chip);
     });
   }
@@ -1186,6 +1186,7 @@
   let bookTop = 0;
   let bookSpan = 1;
   let bookProgress = 0;
+  let userSelectedChapter = null;
 
   function measureBook() {
     if (!menuPinOuter) return;
@@ -1195,24 +1196,27 @@
   measureBook();
   window.addEventListener("resize", measureBook);
 
-  function scrollToChapter(idx) {
-    measureBook();
-    const frac = idx / Math.max(1, leaves.length);
-    window.scrollTo({ top: bookTop + frac * bookSpan, behavior: "smooth" });
+  function goToChapter(idx) {
+    const clamped = Math.max(0, Math.min(leaves.length, idx));
+    userSelectedChapter = clamped;
+    $$(".chapter-chip").forEach((c, i) => c.classList.toggle("is-active", i === clamped));
   }
 
   $("#book-prev")?.addEventListener("click", () => {
-    const cur = Math.round(bookProgress);
-    scrollToChapter(Math.max(0, cur - 1));
+    const cur = userSelectedChapter !== null ? userSelectedChapter : Math.round(bookProgress);
+    goToChapter(Math.max(0, cur - 1));
   });
   $("#book-next")?.addEventListener("click", () => {
-    const cur = Math.round(bookProgress);
-    scrollToChapter(Math.min(leaves.length, cur + 1));
+    const cur = userSelectedChapter !== null ? userSelectedChapter : Math.round(bookProgress);
+    goToChapter(Math.min(leaves.length, cur + 1));
   });
 
   function animateBook() {
     if (menuPinOuter && leaves.length) {
-      const p = Math.max(0, Math.min(1, (window.scrollY - bookTop) / bookSpan)) * leaves.length;
+      const p =
+        userSelectedChapter !== null
+          ? userSelectedChapter
+          : Math.max(0, Math.min(1, (window.scrollY - bookTop) / bookSpan)) * leaves.length;
       if (Math.abs(p - bookProgress) > 0.002) {
         bookProgress += (p - bookProgress) * 0.14;
         leaves.forEach((leaf, i) => {
