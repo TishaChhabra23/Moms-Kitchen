@@ -3783,6 +3783,10 @@ body::after {
 }
 
 /* ---------- FIREBASE GOOGLE AUTH UI ---------- */
+.nav-admin-link[hidden] {
+  display: none !important;
+}
+
 .auth-nav-btn {
   display: inline-flex;
   align-items: center;

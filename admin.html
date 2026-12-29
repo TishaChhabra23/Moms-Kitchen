@@ -7,9 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin.css?v=20261229m" />
 </head>
-<body>
+<body class="is-locked">
+  <!-- Admin Access Gate (Firebase Google Auth) -->
+  <div id="admin-auth-gate" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at center,#5c0e14 0%,#260609 100%);display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;">
+    <div style="background:rgba(24,8,10,0.92);border:1px solid rgba(255,184,0,0.35);border-radius:24px;padding:38px 34px;max-width:440px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
+      <span style="display:block;font-size:11px;font-weight:800;letter-spacing:0.2em;color:#ffb800;margin-bottom:8px;">MOM'S KITCHEN · ADMIN ONLY</span>
+      <h2 style="font-family:'Anton',Impact,sans-serif;font-size:34px;margin:0 0 10px;letter-spacing:0.02em;">ADMIN ACCESS REQUIRED</h2>
+      <p id="admin-gate-msg" style="font-size:13.5px;color:rgba(255,255,255,0.82);line-height:1.5;margin:0 0 22px;">Sign in with the authorized admin Google account to manage Mom's Kitchen.</p>
+      <button type="button" id="admin-gate-signin" style="width:100%;border:none;border-radius:999px;padding:13px 22px;background:#ffb800;color:#1e1512;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:10px;">Continue with Google</button>
+      <button type="button" id="admin-gate-signout" hidden style="width:100%;border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:10px 18px;background:transparent;color:#fff;font-weight:700;font-size:12px;cursor:pointer;margin-bottom:10px;">Sign out</button>
+      <a href="index.html" style="display:inline-block;margin-top:6px;font-size:12px;color:rgba(255,255,255,0.7);text-decoration:underline;">← Back to Storefront</a>
+    </div>
+  </div>
   <div class="admin-shell">
     <!-- Sidebar -->
     <aside class="admin-sidebar">
@@ -60,6 +71,7 @@
   <script src="data.js"></script>
   <script src="firebase-config.js"></script>
   <script src="site-store.js"></script>
-  <script src="admin.js"></script>
+  <script src="admin.js?v=20261229m"></script>
+  <script type="module" src="admin-guard.js?v=20261229m"></script>
 </body>
 </html>

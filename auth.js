@@ -58,10 +58,29 @@ if (isConfigured) {
   }
 }
 
+const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
+  String(e).trim().toLowerCase()
+);
+
+function isAdminUser(user) {
+  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.trim().toLowerCase()));
+}
+
 function updateAuthUI() {
   const navBtn = document.getElementById("auth-nav-btn");
+  const adminLink = document.getElementById("admin-nav-link");
   const statusBar = document.getElementById("order-auth-status");
   const nameInput = document.getElementById("guest-name");
+
+  if (adminLink) {
+    const allowed = isAdminUser(currentUser);
+    adminLink.hidden = !allowed;
+    if (allowed) {
+      adminLink.removeAttribute("aria-disabled");
+    } else {
+      adminLink.setAttribute("aria-disabled", "true");
+    }
+  }
 
   if (navBtn) {
     if (currentUser) {
@@ -162,6 +181,7 @@ async function handleSignOut() {
 window.MK_AUTH = {
   isConfigured: () => Boolean(isConfigured),
   getUser: () => currentUser,
+  isAdmin: () => isAdminUser(currentUser),
   openModal: openAuthModal,
   closeModal: closeAuthModal,
   signOut: handleSignOut,

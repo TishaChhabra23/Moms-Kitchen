@@ -414,3 +414,11 @@ button, input, textarea, select {
   .grid-2 { grid-template-columns: 1fr; }
   .admin-main { padding: 20px 16px; }
 }
+
+#admin-auth-gate[hidden] {
+  display: none !important;
+}
+
+body.is-locked {
+  overflow: hidden;
+}
