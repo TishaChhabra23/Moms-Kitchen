@@ -14,9 +14,9 @@ window.SITE_DATA = {
   payment: {
     codEnabled: true,
     upiEnabled: true,
-    upiId: "momskitchen@upi",
-    payeeName: "Mom's Kitchen",
-    note: "Pay on delivery or scan the UPI QR code with GPay, PhonePe, or Paytm.",
+    upiId: "9336501063@yescred",
+    payeeName: "Tisha Chhabra",
+    note: "Pay on delivery or scan the UPI QR code with GPay, PhonePe, Paytm, or CRED.",
   },
 
   // 0 = Sunday .. 6 = Saturday

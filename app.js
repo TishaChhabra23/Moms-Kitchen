@@ -1489,7 +1489,7 @@
 
   // Payment method state (COD | UPI)
   const payCfg = Object.assign(
-    { codEnabled: true, upiEnabled: true, upiId: "momskitchen@upi", payeeName: "Mom's Kitchen", note: "Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment." },
+    { codEnabled: true, upiEnabled: true, upiId: "9336501063@yescred", payeeName: "Tisha Chhabra", note: "Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment." },
     DATA.payment || {}
   );
   let selectedPayment = payCfg.codEnabled !== false ? "COD" : "UPI";
@@ -1519,8 +1519,8 @@
   function buildUpiUrl(amount) {
     const amtStr = Number(amount || 0) > 0 ? Number(amount).toFixed(2) : "";
     const params = new URLSearchParams({
-      pa: payCfg.upiId || "momskitchen@upi",
-      pn: payCfg.payeeName || DATA.brand?.name || "Mom's Kitchen",
+      pa: payCfg.upiId || "9336501063@yescred",
+      pn: payCfg.payeeName || "Tisha Chhabra",
       cu: "INR",
       tn: "Moms Kitchen Order",
     });
