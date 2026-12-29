@@ -298,18 +298,14 @@
     }
   }
 
+  let isSwitchingCategory = false;
+
   function switchHeroCategory(targetIdx, dir = 1) {
     const len = heroCategories.length;
     const nextIdx = ((targetIdx % len) + len) % len;
-    if (nextIdx === currentCatIdx) return;
+    if (nextIdx === currentCatIdx || isSwitchingCategory) return;
 
-    const cls = dir >= 0 ? "is-cat-switching-next" : "is-cat-switching-prev";
-    if (heroInner) {
-      heroInner.classList.remove("is-cat-switching-next", "is-cat-switching-prev");
-      heroInner.classList.add(cls);
-    }
-
-    setTimeout(() => {
+    if (!heroInner) {
       currentCatIdx = nextIdx;
       dishes = heroCategories[currentCatIdx].dishes;
       currentDish = 0;
@@ -318,12 +314,55 @@
       renderCategoryPillsAndArrows();
       buildHeroWheel();
       renderHeroDish();
-      if (heroInner) {
-        requestAnimationFrame(() => {
-          heroInner.classList.remove("is-cat-switching-next", "is-cat-switching-prev");
-        });
-      }
-    }, 180);
+      return;
+    }
+
+    isSwitchingCategory = true;
+    const outX = dir >= 0 ? -96 : 96;
+    const inX = dir >= 0 ? 96 : -96;
+
+    // Step 1: Glide current hero smoothly out in travel direction
+    heroInner.style.transition = "transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease";
+    heroInner.style.transform = `translate3d(${outX}px, 0, 0)`;
+    heroInner.style.opacity = "0";
+    if (heroTable) {
+      heroTable.style.transition = "transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)";
+      heroTable.style.transform = `rotate(${tableRotation + getMobileAngleOffset() + (dir >= 0 ? -24 : 24)}deg)`;
+    }
+
+    setTimeout(() => {
+      // Step 2: Swap content while invisible and jump to opposite side without transition
+      currentCatIdx = nextIdx;
+      dishes = heroCategories[currentCatIdx].dishes;
+      currentDish = 0;
+      tableRotation = 0;
+      if (detailOpen) closeInlineDishDetail();
+      renderCategoryPillsAndArrows();
+      buildHeroWheel();
+
+      heroInner.style.transition = "none";
+      heroInner.style.transform = `translate3d(${inX}px, 0, 0)`;
+      heroInner.style.opacity = "0";
+      if (heroTable) heroTable.style.transition = "none";
+      renderHeroDish();
+
+      // Force browser reflow so the starting position is committed
+      void heroInner.offsetWidth;
+
+      // Step 3: Smoothly glide incoming hero into center
+      requestAnimationFrame(() => {
+        if (heroTable) heroTable.style.transition = "";
+        heroInner.style.transition = "transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease";
+        heroInner.style.transform = "translate3d(0, 0, 0)";
+        heroInner.style.opacity = "1";
+        setTimeout(() => {
+          heroInner.style.transition = "";
+          heroInner.style.transform = "";
+          heroInner.style.opacity = "";
+          isSwitchingCategory = false;
+        }, 480);
+      });
+    }, 270);
   }
 
   heroCatPrevBtn?.addEventListener("click", () => switchHeroCategory(currentCatIdx - 1, -1));
