@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mom's Kitchen — Admin Dashboard</title>
+  <title>Mom's Kitchen — Admin Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261229m" />
+  <link rel="stylesheet" href="admin.css?v=20261229p" />
 </head>
 <body class="is-locked">
   <!-- Admin Access Gate (Firebase Google Auth) -->
@@ -21,8 +21,9 @@
       <a href="index.html" style="display:inline-block;margin-top:6px;font-size:12px;color:rgba(255,255,255,0.7);text-decoration:underline;">← Back to Storefront</a>
     </div>
   </div>
+
   <div class="admin-shell">
-    <!-- Sidebar -->
+    <!-- Clean 5-tab Sidebar -->
     <aside class="admin-sidebar">
       <div class="admin-brand">
         <span class="ab-small">MOM'S</span>
@@ -32,16 +33,10 @@
 
       <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
         <button type="button" class="nav-item is-active" data-tab="orders"><span>Orders</span><b id="orders-badge">0</b></button>
-        <button type="button" class="nav-item" data-tab="brand">Brand &amp; Hours</button>
-        <button type="button" class="nav-item" data-tab="hero">Hero Dishes (8)</button>
-        <button type="button" class="nav-item" data-tab="menu">Categories &amp; Menu</button>
-        <button type="button" class="nav-item" data-tab="combos">Meal Combos</button>
-        <button type="button" class="nav-item" data-tab="journey">Journey Steps</button>
-        <button type="button" class="nav-item" data-tab="offers">Offers Slider</button>
-        <button type="button" class="nav-item" data-tab="strips">Kitchen Strips</button>
-        <button type="button" class="nav-item" data-tab="book">3D Menu Book</button>
-        <button type="button" class="nav-item" data-tab="specials">Daily Specials</button>
-        <button type="button" class="nav-item" data-tab="settings">Firebase &amp; Backup</button>
+        <button type="button" class="nav-item" data-tab="menu"><span>Menu &amp; Combos</span></button>
+        <button type="button" class="nav-item" data-tab="homepage"><span>Homepage</span></button>
+        <button type="button" class="nav-item" data-tab="book"><span>Menu Book</span></button>
+        <button type="button" class="nav-item" data-tab="settings"><span>Settings</span></button>
       </nav>
 
       <div class="sidebar-footer">
@@ -49,29 +44,31 @@
       </div>
     </aside>
 
-    <!-- Main Content -->
+    <!-- Main Workspace -->
     <main class="admin-main">
       <header class="admin-topbar">
         <div>
           <h1 id="page-title">Orders</h1>
-          <p id="page-sub">Manage incoming Google-verified orders and customize every section live.</p>
+          <p id="page-sub">Manage incoming customer orders.</p>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="btn-secondary" id="export-json-btn">Export JSON</button>
-          <button type="button" class="btn-primary" id="save-all-btn">Save &amp; Publish Live</button>
+          <button type="button" class="btn-secondary" id="export-json-btn">Export</button>
+          <button type="button" class="btn-primary" id="save-all-btn">Save Changes</button>
         </div>
       </header>
 
+      <div class="sub-tabs" id="sub-tabs" hidden></div>
       <section class="admin-content" id="admin-content"></section>
     </main>
   </div>
 
   <div class="admin-toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="site-store.js"></script>
-  <script src="admin.js?v=20261229m"></script>
-  <script type="module" src="admin-guard.js?v=20261229m"></script>
+  <script src="data.js?v=20261229p"></script>
+  <script src="firebase-config.js?v=20261229p"></script>
+  <script src="site-store.js?v=20261229p"></script>
+  <script type="module" src="firebase-db.js?v=20261229p"></script>
+  <script src="admin.js?v=20261229p"></script>
+  <script type="module" src="admin-guard.js?v=20261229p"></script>
 </body>
 </html>
