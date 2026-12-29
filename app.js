@@ -303,32 +303,13 @@
   window.addEventListener("resize", renderHeroDish);
   renderHeroDish();
 
-  // Legacy modal fallback listeners
-  const dishModal = $("#dish-modal");
-  function closeDishModal() {
-    if (dishModal) dishModal.hidden = true;
-  }
-  $("#dish-modal-close")?.addEventListener("click", closeDishModal);
-  $("#modal-close-x")?.addEventListener("click", closeDishModal);
-
   // ---------- 2. SET YOUR OWN TABLE ----------
-  const tableOrder = {}; // dishId -> qty
+  const tableOrder = {};
   let activeTableCat = DATA.tableCategories[0].id;
   const tableTabsEl = $("#table-tabs");
   const pickerListEl = $("#picker-list");
   const customPlatesEl = $("#custom-table-plates");
   const customEmptyEl = $("#custom-table-empty");
-
-  const tableSpots = [
-    { x: 50, y: 24 },
-    { x: 24, y: 46 },
-    { x: 76, y: 46 },
-    { x: 35, y: 74 },
-    { x: 66, y: 74 },
-    { x: 50, y: 50 },
-    { x: 30, y: 28 },
-    { x: 70, y: 28 },
-  ];
 
   function renderTableTabs() {
     if (!tableTabsEl) return;
@@ -1303,18 +1284,23 @@
   const cravingWrap = document.getElementById("craving-items");
   if (!cravingWrap) return;
 
-  const cravings = [
-    { label: "Sabzis", img: "assets/images/veg-shahi-paneer.jpg", cat: "sabzis" },
-    { label: "Dal", img: "assets/images/veg-dal-makhani.jpg", cat: "dal" },
-    { label: "Parathas", img: "assets/images/veg-aloo-paratha.jpg", cat: "parathas" },
-    { label: "Breads", img: "assets/images/veg-roti.jpg", cat: "breads" },
-    { label: "Rice", img: "assets/images/veg-biryani.jpg", cat: "rice" },
-    { label: "Breakfast", img: "assets/images/veg-chole-bhature.jpg", cat: "breakfast" },
-    { label: "Snacks", img: "assets/images/veg-pav-bhaji.jpg", cat: "snacks" },
-    { label: "Sweets", img: "assets/images/veg-gulab-jamun.jpg", cat: "sweets" },
-    { label: "Combos", img: "assets/images/veg-thali.jpg", cat: "combos" },
-    { label: "Menu Book", img: "assets/images/veg-paneer-butter.jpg", href: "#menu" },
-  ];
+  const DATA = window.SITE_DATA;
+  const cravings = (DATA?.tableCategories || []).map((cat) => {
+    const sample = (DATA.tableDishes || []).find((d) => d.category === cat.id);
+    return {
+      label: cat.label
+        .toLowerCase()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase()),
+      img: sample?.img || "assets/images/veg-thali.jpg",
+      catId: cat.id,
+      catLabel: cat.label,
+    };
+  });
+  cravings.push({
+    label: "Menu Book",
+    img: "assets/images/veg-paneer-butter.jpg",
+    href: "#menu",
+  });
 
   cravings.forEach((c) => {
     const btn = document.createElement("button");
@@ -1327,19 +1313,8 @@
         return;
       }
       const tabs = document.querySelectorAll("#table-tabs .cat-tab");
-      const labels = {
-        sabzis: "SABZIS",
-        dal: "DAL & LEGUMES",
-        parathas: "PARATHAS",
-        breads: "ROTI & BREADS",
-        rice: "RICE",
-        breakfast: "BREAKFAST",
-        snacks: "SNACKS",
-        sweets: "SWEETS",
-        combos: "MEAL COMBOS",
-      };
       tabs.forEach((t) => {
-        if (t.textContent.trim() === labels[c.cat]) t.click();
+        if (t.textContent.trim() === c.catLabel) t.click();
       });
       document.getElementById("set-table")?.scrollIntoView({ behavior: "smooth" });
     });

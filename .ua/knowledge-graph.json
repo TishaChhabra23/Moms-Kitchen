@@ -1,0 +1,197 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "Mom's Kitchen",
+    "description": "100% Pure Vegetarian Home-Style Cloud Kitchen storefront (Gurugram, Haryana) with interactive menu builder, 3D menu book, Firebase Google Sign-In checkout gate, and Admin Studio.",
+    "languages": ["html", "css", "javascript"],
+    "frameworks": ["Firebase Auth v10"]
+  },
+  "nodes": [
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Project overview, feature list, directory structure, local preview server instructions, and Firebase Google Auth setup guide.",
+      "tags": ["docs", "setup", "overview"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "index.html",
+      "summary": "Main storefront markup containing the splash loader, floating pill navbar, hero rotating table with inline flavour view, Set Your Own Table builder, kitchen combos, expanding gallery strips, offers slider, 3D menu book, spice-jar-to-table journey, split wipe, daily specials, order checkout form, Google Sign-In modal, and footer.",
+      "tags": ["entry", "ui", "storefront", "html"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "filePath": "styles.css",
+      "summary": "Storefront design system (maroon #5C0E14, gold #FFB800, off-white #FAF8F3, Anton/Inter/Caveat fonts), motion keyframes, responsive mobile layouts, and Firebase Auth UI styling.",
+      "tags": ["styles", "design-system", "responsive", "css"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:data.js",
+      "type": "file",
+      "name": "data.js",
+      "filePath": "data.js",
+      "summary": "Single source of truth defining window.SITE_DATA: brand metadata, opening hours, tickers, 8 signature hero dishes, 9 categories, 55 pure-veg dishes + 6 meal combos, kitchen strips, 6 journey steps, 3 offers, 9 menu book chapters, 5 daily specials, and 4 fulfilment options.",
+      "tags": ["data", "menu", "config", "pure-veg"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:site-store.js",
+      "type": "file",
+      "name": "site-store.js",
+      "filePath": "site-store.js",
+      "summary": "Exposes window.MK_STORE for localStorage persistence of Admin Studio overrides, orders, and Firebase config, and merges saved overrides into window.SITE_DATA before app.js renders.",
+      "tags": ["state", "persistence", "localStorage"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app.js",
+      "type": "file",
+      "name": "app.js",
+      "filePath": "app.js",
+      "summary": "All storefront interactivity: rotating hero table with mobile +90deg offset, inline flavour breakdown & callouts, dynamic concentric Set Your Own Table plate layout, flying-to-table cart animation, counting total, canvas ember/steam particles, pinned horizontal journey timeline, 3D menu book page turns, draggable wipe slider, derived craving shortcuts, and order submission gated by window.MK_AUTH.",
+      "tags": ["logic", "animations", "cart", "ui"],
+      "complexity": "complex"
+    },
+    {
+      "id": "config:firebase-config.js",
+      "type": "config",
+      "name": "firebase-config.js",
+      "filePath": "firebase-config.js",
+      "summary": "Firebase Web App configuration placeholder (window.FIREBASE_CONFIG) and ADMIN_EMAILS list with setup instructions.",
+      "tags": ["config", "firebase", "auth"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:auth.js",
+      "type": "file",
+      "name": "auth.js",
+      "filePath": "auth.js",
+      "summary": "ES module wrapping Firebase Auth v10 Google Sign-In (signInWithPopup, onAuthStateChanged, signOut). Exposes window.MK_AUTH.requireGoogleLogin() to block final order confirmation until verified with Google.",
+      "tags": ["auth", "firebase", "google-signin", "security"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:admin.html",
+      "type": "file",
+      "name": "admin.html",
+      "filePath": "admin.html",
+      "summary": "Admin Studio shell with 11-tab sidebar navigation, top save/export actions, live preview link, and toast notification container.",
+      "tags": ["admin", "entry", "html"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:admin.css",
+      "type": "file",
+      "name": "admin.css",
+      "filePath": "admin.css",
+      "summary": "Admin Studio theme matching the storefront palette (maroon sidebar, gold active pills, off-white workspace, responsive grids and order table).",
+      "tags": ["admin", "styles", "css"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:admin.js",
+      "type": "file",
+      "name": "admin.js",
+      "filePath": "admin.js",
+      "summary": "Full CRUD editor for every storefront section (Orders, Brand & Hours, Hero Dishes, Categories & Menu, Meal Combos, Journey Steps, Offers, Kitchen Strips, 3D Menu Book, Daily Specials, Firebase & Backup), including client-side image resize/upload to data URLs and JSON import/export.",
+      "tags": ["admin", "crud", "uploads", "orders"],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    { "source": "file:index.html", "target": "file:styles.css", "type": "imports" },
+    { "source": "file:index.html", "target": "file:data.js", "type": "imports" },
+    { "source": "file:index.html", "target": "config:firebase-config.js", "type": "imports" },
+    { "source": "file:index.html", "target": "file:site-store.js", "type": "imports" },
+    { "source": "file:index.html", "target": "file:app.js", "type": "imports" },
+    { "source": "file:index.html", "target": "file:auth.js", "type": "imports" },
+    { "source": "file:index.html", "target": "file:admin.html", "type": "links_to" },
+    { "source": "file:site-store.js", "target": "file:data.js", "type": "configures" },
+    { "source": "file:app.js", "target": "file:site-store.js", "type": "calls" },
+    { "source": "file:app.js", "target": "file:auth.js", "type": "calls" },
+    { "source": "file:auth.js", "target": "config:firebase-config.js", "type": "imports" },
+    { "source": "file:auth.js", "target": "file:site-store.js", "type": "calls" },
+    { "source": "file:admin.html", "target": "file:admin.css", "type": "imports" },
+    { "source": "file:admin.html", "target": "file:data.js", "type": "imports" },
+    { "source": "file:admin.html", "target": "config:firebase-config.js", "type": "imports" },
+    { "source": "file:admin.html", "target": "file:site-store.js", "type": "imports" },
+    { "source": "file:admin.html", "target": "file:admin.js", "type": "imports" },
+    { "source": "file:admin.js", "target": "file:site-store.js", "type": "calls" },
+    { "source": "document:README.md", "target": "file:index.html", "type": "documents" },
+    { "source": "document:README.md", "target": "file:admin.html", "type": "documents" },
+    { "source": "document:README.md", "target": "config:firebase-config.js", "type": "documents" }
+  ],
+  "layers": [
+    {
+      "id": "layer:storefront-ui",
+      "name": "Storefront UI",
+      "description": "Public customer-facing HTML, design system CSS, and interactive motion/cart scripts.",
+      "nodeIds": ["file:index.html", "file:styles.css", "file:app.js"]
+    },
+    {
+      "id": "layer:data-state",
+      "name": "Data & Persistence",
+      "description": "Centralized pure-veg menu catalog and localStorage override/order store shared by storefront and admin.",
+      "nodeIds": ["file:data.js", "file:site-store.js"]
+    },
+    {
+      "id": "layer:auth",
+      "name": "Authentication",
+      "description": "Firebase Google Sign-In configuration and checkout auth gate.",
+      "nodeIds": ["config:firebase-config.js", "file:auth.js"]
+    },
+    {
+      "id": "layer:admin-studio",
+      "name": "Admin Studio",
+      "description": "Back-office dashboard for managing orders, dishes, images, categories, and all storefront sections.",
+      "nodeIds": ["file:admin.html", "file:admin.css", "file:admin.js"]
+    },
+    {
+      "id": "layer:docs",
+      "name": "Documentation",
+      "description": "Project overview, local run steps, and Firebase setup guide.",
+      "nodeIds": ["document:README.md"]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "Project Overview",
+      "description": "Start with README.md for the pure-veg cloud kitchen overview, directory map, and setup steps.",
+      "nodeIds": ["document:README.md"]
+    },
+    {
+      "order": 2,
+      "title": "Centralized Menu & Store",
+      "description": "All 55 dishes, 6 combos, hours, and sections live in data.js; site-store.js merges live admin overrides before render.",
+      "nodeIds": ["file:data.js", "file:site-store.js"]
+    },
+    {
+      "order": 3,
+      "title": "Storefront Entry & Motion",
+      "description": "index.html defines all sections, styled by styles.css and driven by app.js (rotating table, flying cart, 3D book, journey timeline).",
+      "nodeIds": ["file:index.html", "file:styles.css", "file:app.js"]
+    },
+    {
+      "order": 4,
+      "title": "Firebase Google Auth Gate",
+      "description": "auth.js connects Firebase Auth v10 using firebase-config.js and requires Google Sign-In before final order submission.",
+      "nodeIds": ["config:firebase-config.js", "file:auth.js"]
+    },
+    {
+      "order": 5,
+      "title": "Admin Studio",
+      "description": "admin.html, admin.css, and admin.js let admins manage orders, categories, dishes, image uploads, and every site section.",
+      "nodeIds": ["file:admin.html", "file:admin.css", "file:admin.js"]
+    }
+  ]
+}
