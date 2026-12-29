@@ -216,6 +216,22 @@
                     <select data-order-idx="${i}" data-fid="${esc(o.firestoreId || "")}">
                       ${["Pending", "Preparing", "Out for Delivery", "Completed"].map((st) => `<option ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
                     </select>
+                    ${(() => {
+                      const digits = String(o.phone || "").replace(/\D/g, "");
+                      if (digits.length < 10) return "";
+                      const waPhone = digits.length === 10 ? `91${digits}` : digits;
+                      const itemsTxt = (o.items || []).map((it) => `${it.qty}x ${it.name}`).join(", ");
+                      const msg = [
+                        `Namaste ${o.customerName || ""}! Update from Mom's Kitchen`,
+                        `Order: ${o.ref} — Status: *${o.status || "Pending"}*`,
+                        itemsTxt ? `Items: ${itemsTxt}` : "",
+                        `Total: ₹${Number(o.total || 0).toLocaleString("en-IN")} (${o.paymentMethod || "COD"} - ${o.paymentStatus || "COD Pending"})`,
+                        o.status === "Completed"
+                          ? "Hope you loved your meal! Reply with your feedback anytime."
+                          : "Order again anytime: https://moms-kitchen-one.vercel.app/",
+                      ].filter(Boolean).join("\n");
+                      return `<a href="https://wa.me/${esc(waPhone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">WhatsApp ↗</a>`;
+                    })()}
                   </td>
                 </tr>`).join("")}
               </tbody>
