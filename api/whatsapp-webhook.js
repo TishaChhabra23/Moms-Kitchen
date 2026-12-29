@@ -371,12 +371,28 @@ async function handleIncomingMessage(msg, liveData) {
 }
 
 module.exports = async function handler(req, res) {
-  // GET: Meta webhook verification handshake
+  // GET: Meta webhook verification handshake (and token-protected WABA subscription helper)
   if (req.method === "GET") {
     const mode = req.query?.["hub.mode"];
     const token = req.query?.["hub.verify_token"];
     const challenge = req.query?.["hub.challenge"];
+    const subscribeWaba = req.query?.["hub.subscribe_waba"];
     const expected = process.env.WHATSAPP_VERIFY_TOKEN;
+
+    if (expected && subscribeWaba && token === expected) {
+      if (!/^\d{6,24}$/.test(subscribeWaba)) {
+        return res.status(400).json({ error: "Invalid WABA ID" });
+      }
+      const waToken = process.env.WHATSAPP_TOKEN;
+      if (!waToken) return res.status(500).json({ error: "WHATSAPP_TOKEN not configured" });
+      const url = `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(subscribeWaba)}/subscribed_apps`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${waToken}` },
+      });
+      const data = await resp.json().catch(() => ({}));
+      return res.status(resp.ok ? 200 : resp.status).json(data);
+    }
 
     if (expected && mode === "subscribe" && token === expected) {
       return res.status(200).send(String(challenge || ""));
