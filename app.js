@@ -79,7 +79,11 @@
       slot.innerHTML = `<div class="hero-dish-plate"><img src="${d.img}" alt="${d.name}" loading="${i < 3 ? "eager" : "lazy"}" /></div>`;
       slot.addEventListener("click", () => {
         if (i === currentDish) {
-          openDishModal(d);
+          if (detailOpen) {
+            closeInlineDishDetail();
+          } else {
+            openDishModal(d);
+          }
         } else {
           goToDish(i);
         }
@@ -215,6 +219,7 @@
     detailQty = 1;
     $("#hero-default-controls").hidden = true;
     $("#hero-dish-detail").hidden = false;
+    updateDetailHint();
     renderHeroDish();
     if (dish && dish.id !== dishes[currentDish].id) {
       const idx = dishes.findIndex((x) => x.id === dish.id);
@@ -226,8 +231,25 @@
     detailOpen = false;
     $("#hero-dish-detail").hidden = true;
     $("#hero-default-controls").hidden = false;
+    const hint = $(".hero-hint");
+    if (hint) {
+      hint.innerHTML = `<span class="hint-dot"></span>DRAG THE TABLE · TAP THE DISH TO SEE WHAT'S INSIDE`;
+    }
     renderHeroDish();
   }
+
+  function updateDetailHint() {
+    const hint = $(".hero-hint");
+    if (hint && detailOpen) {
+      hint.innerHTML = `<span class="hint-dot"></span>TAP THE DISH OR PRESS ESC TO SEE ALL ${dishes.length} DISHES`;
+    }
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && detailOpen) {
+      closeInlineDishDetail();
+    }
+  });
 
   $("#back-to-table-btn")?.addEventListener("click", closeInlineDishDetail);
   $("#detail-qty-minus")?.addEventListener("click", () => {
