@@ -8,6 +8,47 @@
   // ---------- 0. NAVBAR & LIVE OPEN STATUS ----------
   const navBurger = $("#nav-burger");
   const navLinks = $("#nav-links");
+  const navPills = $$(".nav-pill[data-nav]");
+
+  function setActiveNav(navId) {
+    navPills.forEach((pill) => {
+      pill.classList.toggle("is-active", pill.dataset.nav === navId);
+    });
+  }
+
+  let navClickLockUntil = 0;
+  navPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const targetId = pill.dataset.nav;
+      if (!targetId) return;
+      setActiveNav(targetId);
+      navClickLockUntil = Date.now() + 900;
+    });
+  });
+
+  // Scroll-spy keeps the active pill synced as the user scrolls through sections
+  const navSectionEntries = navPills
+    .map((p) => ({ id: p.dataset.nav, el: document.getElementById(p.dataset.nav) }))
+    .filter((entry) => entry.el);
+
+  function syncNavOnScroll() {
+    if (Date.now() < navClickLockUntil || !navSectionEntries.length) return;
+    const probeY = window.scrollY + Math.min(260, window.innerHeight * 0.35);
+    // Choose the section closest to (and above) probeY by actual document top position
+    let best = navSectionEntries[0];
+    let bestTop = -Infinity;
+    navSectionEntries.forEach((entry) => {
+      const top = entry.el.getBoundingClientRect().top + window.scrollY;
+      if (top <= probeY && top >= bestTop) {
+        best = entry;
+        bestTop = top;
+      }
+    });
+    if (best) setActiveNav(best.id);
+  }
+  window.addEventListener("scroll", syncNavOnScroll, { passive: true });
+  syncNavOnScroll();
+
   if (navBurger && navLinks) {
     navBurger.addEventListener("click", () => {
       const open = navLinks.classList.toggle("is-open");
