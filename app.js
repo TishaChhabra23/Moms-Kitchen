@@ -417,6 +417,10 @@
     renderCustomTable();
     renderTicket();
   }
+  window.MK_ADD_TO_TABLE = (dishId) => {
+    addToTable(dishId);
+    attachPreorderToBooking();
+  };
 
   function removeFromTable(dishId) {
     if (!tableOrder[dishId]) return;
@@ -1273,15 +1277,24 @@
     const name = $("#guest-name").value.trim();
     const phone = $("#guest-phone").value.trim();
     const err = $("#booking-error");
+    const { total, count, lines } = getOrderSummary();
+
+    if (count === 0 || !lines.length) {
+      err.style.color = "#ff6b6b";
+      err.textContent = "Please add at least one dish or combo before placing an order.";
+      return;
+    }
     if (!name || phone.length < 7) {
+      err.style.color = "#ff6b6b";
       err.textContent = "Please enter your name and a valid phone number.";
       return;
     }
     err.textContent = "";
 
-    const finalizeOrder = (user) => {
+    const finalizeOrder = async (user) => {
+      const submitBtn = $("#booking-form button[type='submit']");
+      if (submitBtn) submitBtn.disabled = true;
       const ref = `#MK-${Math.floor(1000 + Math.random() * 9000)}`;
-      const { total, lines } = getOrderSummary();
       const zone = DATA.seatZones.find((z) => z.id === bookingState.zoneId);
       const orderRecord = {
         ref,
@@ -1301,14 +1314,18 @@
       if (window.MK_STORE?.addOrder) {
         window.MK_STORE.addOrder(orderRecord);
       }
+      let cloudId = null;
       if (window.MK_DB?.createOrderInFirestore) {
-        window.MK_DB.createOrderInFirestore(orderRecord);
+        cloudId = await window.MK_DB.createOrderInFirestore(orderRecord);
       }
       $("#booking-stamp").hidden = false;
       $("#booking-stamp").textContent = "CONFIRMED";
       $("#ticket-ref").textContent = ref;
       err.style.color = "#4ade80";
-      err.textContent = `Order ${ref} confirmed for ${user.email || name}!`;
+      err.textContent = cloudId
+        ? `Order ${ref} confirmed & saved for ${user.email || name}!`
+        : `Order ${ref} saved locally for ${user.email || name}.`;
+      if (submitBtn) submitBtn.disabled = false;
     };
 
     if (window.MK_AUTH && typeof window.MK_AUTH.requireGoogleLogin === "function") {
@@ -1411,25 +1428,19 @@
     }
   }
 
-  // Add "Add to my booking →" quick buttons to combo cards
   document.querySelectorAll(".combo-card .combo-body").forEach((body) => {
     if (body.querySelector(".combo-add-btn")) return;
-    const title = body.querySelector("h3")?.textContent || "Combo";
+    const title = (body.querySelector("h3")?.textContent || "").trim();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "combo-add-btn";
     btn.textContent = "Add to my order →";
     btn.addEventListener("click", () => {
-      const banner = document.getElementById("preorder-banner");
-      const summary = document.getElementById("preorder-summary-text");
-      const line = document.getElementById("ticket-preorder-line");
-      if (banner && summary) {
-        summary.textContent = ` · ${title}`;
-        banner.hidden = false;
-      }
-      if (line) {
-        line.textContent = `Combo selected · ${title}`;
-        line.hidden = false;
+      const match = (window.SITE_DATA?.tableDishes || []).find(
+        (d) => d.name.toUpperCase() === title.toUpperCase()
+      );
+      if (match && window.MK_ADD_TO_TABLE) {
+        window.MK_ADD_TO_TABLE(match.id);
       }
       document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
     });
