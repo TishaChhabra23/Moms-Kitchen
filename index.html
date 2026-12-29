@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229t" />
+  <link rel="stylesheet" href="styles.css?v=20261229w" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -71,8 +71,21 @@
   <main>
     <!-- 1. HERO: ROTATING TABLE -->
     <section id="hero" class="hero-section">
-      <div class="hero-inner">
+      <!-- Outer Category Arrows (Desktop Option B; hidden on mobile) -->
+      <button type="button" class="hero-cat-arrow hero-cat-prev" id="hero-cat-prev" aria-label="Previous category">
+        <span class="hero-cat-arrow-icon" aria-hidden="true">‹</span>
+        <span class="hero-cat-arrow-label" id="hero-cat-prev-label">PREV</span>
+      </button>
+      <button type="button" class="hero-cat-arrow hero-cat-next" id="hero-cat-next" aria-label="Next category">
+        <span class="hero-cat-arrow-icon" aria-hidden="true">›</span>
+        <span class="hero-cat-arrow-label" id="hero-cat-next-label">NEXT</span>
+      </button>
+
+      <div class="hero-inner" id="hero-inner">
         <div class="hero-copy">
+          <!-- Category Quick-Jump Pills (All screens; primary switcher on mobile) -->
+          <div class="hero-cat-pills" id="hero-cat-pills" role="tablist" aria-label="Menu categories"></div>
+
           <div class="hero-kicker">
             <span class="zh-mark" aria-hidden="true">PURE<br />VEG</span>
             <span class="kicker-line"></span>
@@ -673,7 +686,7 @@
   <script src="data.js?v=20261229v"></script>
   <script src="firebase-config.js?v=20261229s"></script>
   <script src="site-store.js?v=20261229u"></script>
-  <script src="app.js?v=20261229u"></script>
+  <script src="app.js?v=20261229w"></script>
   <script type="module" src="auth.js?v=20261229u"></script>
 </body>
 </html>

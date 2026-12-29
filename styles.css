@@ -4202,3 +4202,134 @@ body::after {
     align-self: center;
   }
 }
+
+/* ---------- HERO CATEGORY PILLS & OUTER ARROWS ---------- */
+.hero-inner {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.hero-inner.is-cat-switching-next {
+  opacity: 0;
+  transform: translateX(-28px);
+}
+
+.hero-inner.is-cat-switching-prev {
+  opacity: 0;
+  transform: translateX(28px);
+}
+
+.hero-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 2px 2px 8px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hero-cat-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-cat-pill {
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(255, 255, 255, 0.86);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.hero-cat-pill:hover {
+  border-color: #ffb800;
+  color: #ffb800;
+}
+
+.hero-cat-pill.is-active {
+  background: #ffb800;
+  border-color: #ffb800;
+  color: #2c080c;
+}
+
+/* Desktop Outer Edge Arrows (Option B) */
+.hero-cat-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 52px;
+  min-height: 76px;
+  justify-content: center;
+  border: 1px solid rgba(255, 184, 0, 0.42);
+  background: rgba(28, 6, 9, 0.52);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, width 0.22s ease;
+  padding: 8px 4px;
+}
+
+.hero-cat-prev {
+  left: 14px;
+}
+
+.hero-cat-next {
+  right: 14px;
+}
+
+.hero-cat-arrow-icon {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 400;
+  color: #ffb800;
+}
+
+.hero-cat-arrow-label {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-cat-arrow:hover {
+  background: rgba(255, 184, 0, 0.96);
+  border-color: #ffb800;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.hero-cat-arrow:hover .hero-cat-arrow-icon,
+.hero-cat-arrow:hover .hero-cat-arrow-label {
+  color: #2c080c;
+}
+
+@media (max-width: 768px) {
+  /* Option A on mobile: hide cramped outer arrows, use clean pill strip above */
+  .hero-cat-arrow {
+    display: none;
+  }
+  .hero-cat-pills {
+    justify-content: flex-start;
+    margin-bottom: 6px;
+  }
+}

@@ -52,20 +52,132 @@
   }
   updateOpenStatus();
 
-  // ---------- 1. HERO ROTATING TABLE ----------
-  const dishes = DATA.signatureDishes;
+  // ---------- 1. HERO ROTATING TABLE (CATEGORIES + SLIDING 8-PLATE WINDOW) ----------
+  const MAX_HERO_SLOTS = 8;
+  const CAT_THEMES = {
+    bestsellers: { bg: "radial-gradient(circle at 30% 45%, #7a1420 0%, #4b0910 100%)", ring: "#ffb800" },
+    sabzis: { bg: "radial-gradient(circle at 30% 45%, #8c2314 0%, #4d0f08 100%)", ring: "#f59e0b" },
+    dal: { bg: "radial-gradient(circle at 30% 45%, #5c2a12 0%, #2f1206 100%)", ring: "#fbbf24" },
+    parathas: { bg: "radial-gradient(circle at 30% 45%, #6e3512 0%, #3b1a07 100%)", ring: "#f59e0b" },
+    breads: { bg: "radial-gradient(circle at 30% 45%, #6b3e19 0%, #381e0a 100%)", ring: "#fde047" },
+    rice: { bg: "radial-gradient(circle at 30% 45%, #1d4a3a 0%, #0d261d 100%)", ring: "#4ade80" },
+    breakfast: { bg: "radial-gradient(circle at 30% 45%, #7a4212 0%, #3e1f06 100%)", ring: "#fb923c" },
+    snacks: { bg: "radial-gradient(circle at 30% 45%, #801f2d 0%, #420c14 100%)", ring: "#fb7185" },
+    sweets: { bg: "radial-gradient(circle at 30% 45%, #6d1f44 0%, #380d22 100%)", ring: "#f9a8d4" },
+    combos: { bg: "radial-gradient(circle at 30% 45%, #5c0e14 0%, #2e0508 100%)", ring: "#ffb800" },
+  };
+
+  const sigById = new Map((DATA.signatureDishes || []).map((d) => [d.id, d]));
+
+  function enrichCategoryDish(item, idx, catLabel, theme) {
+    const sig = sigById.get(item.id);
+    if (sig) {
+      return {
+        ...sig,
+        index: String(idx + 1).padStart(2, "0"),
+        category: sig.category || catLabel,
+        themeBg: sig.themeBg || theme.bg,
+        ringColor: sig.ringColor || theme.ring,
+      };
+    }
+    return {
+      id: item.id,
+      index: String(idx + 1).padStart(2, "0"),
+      category: catLabel,
+      name: item.name,
+      price: item.price,
+      veg: item.veg !== false,
+      desc: item.desc || "Fresh homestyle pure-veg dish prepared to order.",
+      img: item.img || "assets/images/veg-thali.jpg",
+      themeBg: theme.bg,
+      ringColor: theme.ring,
+      flavour: "Homestyle, aromatic, comforting",
+      meters: { heat: 2, umami: 4, sweet: 2, tang: 2, smoke: 1 },
+      onPlate: item.desc || "Freshly prepared single serving",
+      allergens: "Dairy / Gluten (ask kitchen)",
+      pairing: "Fresh Roti / Raita",
+      ingredients: ["Fresh produce", "Whole spices", "Pure ghee", "Homestyle tadka"],
+    };
+  }
+
+  const heroCategories = [
+    {
+      id: "bestsellers",
+      label: "BESTSELLERS",
+      dishes: (DATA.signatureDishes || []).map((d, i) => ({
+        ...d,
+        index: String(i + 1).padStart(2, "0"),
+      })),
+    },
+    ...(DATA.tableCategories || [])
+      .map((cat) => {
+        const theme = CAT_THEMES[cat.id] || CAT_THEMES.bestsellers;
+        const catDishes = (DATA.tableDishes || [])
+          .filter((d) => d.category === cat.id)
+          .map((d, i) => enrichCategoryDish(d, i, cat.label, theme));
+        return { id: cat.id, label: cat.label, dishes: catDishes };
+      })
+      .filter((c) => c.dishes.length > 0),
+  ];
+
+  let currentCatIdx = 0;
+  let dishes = heroCategories[0]?.dishes || [];
+  let visibleCount = Math.min(MAX_HERO_SLOTS, dishes.length);
+
+  const heroInner = $("#hero-inner");
   const heroRing = $("#hero-dishes-ring");
   const heroTable = $("#hero-table");
   const heroTableWrap = $("#hero-table-wrap");
   const heroDots = $("#hero-dots");
+  const heroCatPillsEl = $("#hero-cat-pills");
+  const heroCatPrevBtn = $("#hero-cat-prev");
+  const heroCatNextBtn = $("#hero-cat-next");
+  const heroCatPrevLbl = $("#hero-cat-prev-label");
+  const heroCatNextLbl = $("#hero-cat-next-label");
   let currentDish = 0;
   let tableRotation = 0;
 
-  if (heroRing && heroDots) {
-    const radiusPct = 36; // % from center
-    dishes.forEach((d, i) => {
-      // Dish i=0 sits on the left (180deg) facing the copy column
-      const angleDeg = 180 + i * (360 / dishes.length);
+  function renderCategoryPillsAndArrows() {
+    if (heroCatPillsEl) {
+      heroCatPillsEl.innerHTML = "";
+      heroCategories.forEach((cat, ci) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = `hero-cat-pill ${ci === currentCatIdx ? "is-active" : ""}`;
+        pill.setAttribute("role", "tab");
+        pill.setAttribute("aria-selected", ci === currentCatIdx ? "true" : "false");
+        pill.textContent = cat.label;
+        pill.addEventListener("click", () => {
+          if (ci === currentCatIdx) return;
+          switchHeroCategory(ci, ci > currentCatIdx ? 1 : -1);
+        });
+        heroCatPillsEl.appendChild(pill);
+      });
+      const activePill = $(".hero-cat-pill.is-active", heroCatPillsEl);
+      if (activePill && typeof activePill.scrollIntoView === "function") {
+        activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }
+    const len = heroCategories.length;
+    if (len > 1) {
+      const prevCat = heroCategories[(currentCatIdx - 1 + len) % len];
+      const nextCat = heroCategories[(currentCatIdx + 1) % len];
+      if (heroCatPrevLbl) heroCatPrevLbl.textContent = prevCat.label;
+      if (heroCatNextLbl) heroCatNextLbl.textContent = nextCat.label;
+      if (heroCatPrevBtn) heroCatPrevBtn.setAttribute("aria-label", `Previous category: ${prevCat.label}`);
+      if (heroCatNextBtn) heroCatNextBtn.setAttribute("aria-label", `Next category: ${nextCat.label}`);
+    }
+  }
+
+  function buildHeroWheel() {
+    if (!heroRing || !heroDots) return;
+    heroRing.innerHTML = "";
+    heroDots.innerHTML = "";
+    visibleCount = Math.min(MAX_HERO_SLOTS, Math.max(1, dishes.length));
+    const radiusPct = 36;
+
+    for (let s = 0; s < visibleCount; s++) {
+      const angleDeg = 180 + s * (360 / visibleCount);
       const rad = (angleDeg * Math.PI) / 180;
       const x = 50 + radiusPct * Math.cos(rad);
       const y = 50 + radiusPct * Math.sin(rad);
@@ -73,29 +185,70 @@
       const slot = document.createElement("button");
       slot.type = "button";
       slot.className = "hero-dish-slot";
+      slot.dataset.slot = String(s);
       slot.style.left = `${x}%`;
       slot.style.top = `${y}%`;
-      slot.setAttribute("aria-label", `${d.name} — ₹${d.price}`);
-      slot.innerHTML = `<div class="hero-dish-plate"><img src="${d.img}" alt="${d.name}" loading="${i < 3 ? "eager" : "lazy"}" /></div>`;
+      slot.innerHTML = `<div class="hero-dish-plate"><img src="" alt="" loading="${s < 3 ? "eager" : "lazy"}" /></div>`;
       slot.addEventListener("click", () => {
-        if (i === currentDish) {
+        const dIdx = Number(slot.dataset.dishIdx || 0);
+        if (dIdx === currentDish) {
           if (detailOpen) {
             closeInlineDishDetail();
           } else {
-            openDishModal(d);
+            openDishModal(dishes[dIdx]);
           }
         } else {
-          goToDish(i);
+          goToDish(dIdx);
         }
       });
       heroRing.appendChild(slot);
+    }
 
+    dishes.forEach((d, i) => {
       const dot = document.createElement("button");
       dot.type = "button";
       dot.className = "hero-dot";
       dot.setAttribute("aria-label", `Show ${d.name}`);
       dot.addEventListener("click", () => goToDish(i));
       heroDots.appendChild(dot);
+    });
+  }
+
+  function syncWheelSlots(effectiveRot) {
+    const len = dishes.length;
+    if (!len || !visibleCount) return;
+    const isSlidingWindow = len > MAX_HERO_SLOTS;
+    const activeSlot = ((currentDish % visibleCount) + visibleCount) % visibleCount;
+    const half = Math.floor(visibleCount / 2);
+
+    $$(".hero-dish-slot").forEach((el, s) => {
+      let dIdx = s;
+      if (isSlidingWindow) {
+        // Keep the active dish and its closest circular neighbors loaded on the 8-slot wheel
+        let rel = s - activeSlot;
+        if (rel > half) rel -= visibleCount;
+        if (rel < -half) rel += visibleCount;
+        dIdx = ((currentDish + rel) % len + len) % len;
+      }
+      const d = dishes[dIdx];
+      el.dataset.dishIdx = String(dIdx);
+      el.setAttribute("aria-label", `${d.name} — ₹${d.price}`);
+      const img = $("img", el);
+      if (img && img.getAttribute("src") !== d.img) {
+        img.setAttribute("src", d.img);
+      }
+      if (img) img.setAttribute("alt", d.name);
+
+      const isActive = dIdx === currentDish;
+      el.classList.toggle("is-active", isActive);
+      if (isActive && d.ringColor) {
+        el.style.setProperty("--ring-color", d.ringColor);
+      }
+      const plate = $(".hero-dish-plate", el);
+      if (plate) {
+        const scale = isActive ? (detailOpen ? 1.24 : 1.14) : 0.94;
+        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${scale})`;
+      }
     });
   }
 
@@ -106,8 +259,10 @@
 
   function renderHeroDish() {
     const d = dishes[currentDish];
+    if (!d) return;
     const effectiveRot = tableRotation + getMobileAngleOffset();
-    $("#hero-index").textContent = `${d.index} / 0${dishes.length}`;
+    const totalStr = String(dishes.length).padStart(2, "0");
+    $("#hero-index").textContent = `${String(currentDish + 1).padStart(2, "0")} / ${totalStr}`;
     $("#hero-category").textContent = d.category;
 
     const heroSec = $("#hero");
@@ -128,17 +283,7 @@
     diet.classList.toggle("is-veg", d.veg);
     diet.title = d.veg ? "Vegetarian" : "Non-vegetarian";
 
-    $$(".hero-dish-slot").forEach((el, i) => {
-      el.classList.toggle("is-active", i === currentDish);
-      if (i === currentDish && d.ringColor) {
-        el.style.setProperty("--ring-color", d.ringColor);
-      }
-      const plate = $(".hero-dish-plate", el);
-      if (plate) {
-        const scale = i === currentDish ? (detailOpen ? 1.24 : 1.14) : 0.94;
-        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${scale})`;
-      }
-    });
+    syncWheelSlots(effectiveRot);
     $$(".hero-dot").forEach((el, i) => el.classList.toggle("is-active", i === currentDish));
 
     if (heroTable) {
@@ -152,6 +297,40 @@
       if (callouts) callouts.innerHTML = "";
     }
   }
+
+  function switchHeroCategory(targetIdx, dir = 1) {
+    const len = heroCategories.length;
+    const nextIdx = ((targetIdx % len) + len) % len;
+    if (nextIdx === currentCatIdx) return;
+
+    const cls = dir >= 0 ? "is-cat-switching-next" : "is-cat-switching-prev";
+    if (heroInner) {
+      heroInner.classList.remove("is-cat-switching-next", "is-cat-switching-prev");
+      heroInner.classList.add(cls);
+    }
+
+    setTimeout(() => {
+      currentCatIdx = nextIdx;
+      dishes = heroCategories[currentCatIdx].dishes;
+      currentDish = 0;
+      tableRotation = 0;
+      if (detailOpen) closeInlineDishDetail();
+      renderCategoryPillsAndArrows();
+      buildHeroWheel();
+      renderHeroDish();
+      if (heroInner) {
+        requestAnimationFrame(() => {
+          heroInner.classList.remove("is-cat-switching-next", "is-cat-switching-prev");
+        });
+      }
+    }, 180);
+  }
+
+  heroCatPrevBtn?.addEventListener("click", () => switchHeroCategory(currentCatIdx - 1, -1));
+  heroCatNextBtn?.addEventListener("click", () => switchHeroCategory(currentCatIdx + 1, 1));
+
+  renderCategoryPillsAndArrows();
+  buildHeroWheel();
 
   function renderInlineDishDetail(d) {
     $("#detail-flavour-text").textContent = d.flavour || "";
@@ -275,7 +454,7 @@
     if (diff > len / 2) diff -= len;
     if (diff < -len / 2) diff += len;
     currentDish = target;
-    tableRotation -= diff * (360 / len);
+    tableRotation -= diff * (360 / Math.max(1, visibleCount));
     renderHeroDish();
   }
 
@@ -304,8 +483,9 @@
       tableRotation = dragStartRot + dx * 0.28;
       const effectiveRot = tableRotation + getMobileAngleOffset();
       heroTable.style.transform = `rotate(${effectiveRot}deg)`;
-      $$(".hero-dish-plate").forEach((plate, i) => {
-        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${i === currentDish ? 1.14 : 0.94})`;
+      $$(".hero-dish-plate").forEach((plate) => {
+        const dIdx = Number(plate.closest(".hero-dish-slot")?.dataset.dishIdx || 0);
+        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${dIdx === currentDish ? 1.14 : 0.94})`;
       });
     });
 
@@ -313,7 +493,7 @@
       if (!dragging) return;
       dragging = false;
       heroTable.classList.remove("is-dragging");
-      const step = 360 / dishes.length;
+      const step = 360 / Math.max(1, visibleCount);
       const snappedSteps = Math.round(-tableRotation / step);
       tableRotation = -snappedSteps * step;
       currentDish = ((snappedSteps % dishes.length) + dishes.length) % dishes.length;
