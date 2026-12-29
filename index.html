@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mom's Kitchen — Homestyle Cloud Kitchen & Delivery</title>
+  <meta name="description" content="Mom's Kitchen: seed-oil-free homestyle cloud kitchen, daily tiffins, hot sealed delivery, and party catering." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261229i" />
+</head>
+<body>
+  <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
+  <div class="splash-loader" id="splash-loader" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-flame">🔥</div>
+      <div class="splash-brand">
+        <span class="splash-small">MOM'S</span>
+        <span class="splash-main">KITCHEN</span>
+      </div>
+      <p class="splash-caption">FIRING UP THE WOK...</p>
+      <div class="splash-counter" id="splash-counter">0%</div>
+    </div>
+  </div>
+
+  <!-- Floating Pill Navigation -->
+  <header class="site-nav-wrap">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="#hero" class="nav-brand" aria-label="Mom's Kitchen Home">
+        <span class="brand-badge">
+          <span class="brand-small">MOM'S</span>
+          <span class="brand-main">KITCHEN</span>
+        </span>
+      </a>
+
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#hero" class="nav-pill is-active" data-nav="hero">HOME</a></li>
+        <li><a href="#menu" class="nav-pill" data-nav="menu">MENU</a></li>
+        <li><a href="#cocktails" class="nav-pill" data-nav="cocktails">JOURNEY</a></li>
+        <li><a href="#kitchen" class="nav-pill" data-nav="kitchen">COMBOS</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="admin.html" class="btn-outline-gold nav-admin-link" title="Open Admin Dashboard">ADMIN</a>
+        <button type="button" class="btn-outline-gold auth-nav-btn" id="auth-nav-btn">
+          <span>SIGN IN</span>
+        </button>
+        <a href="#booking" class="btn-cta-gold">
+          <span>ORDER NOW</span>
+          <span class="arrow-circle" aria-hidden="true">→</span>
+        </a>
+        <button type="button" class="nav-burger" id="nav-burger" aria-label="Toggle navigation" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. HERO: ROTATING TABLE -->
+    <section id="hero" class="hero-section">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="zh-mark" aria-hidden="true">PURE<br />VEG</span>
+            <span class="kicker-line"></span>
+            <span class="kicker-text" id="hero-brand-tagline">MOM'S KITCHEN · PURE VEG CLOUD KITCHEN · GURUGRAM</span>
+          </div>
+
+          <div class="hero-meta">
+            <span id="hero-index">01 / 08</span>
+            <span class="meta-dash"></span>
+            <span id="hero-category">TO START</span>
+          </div>
+
+          <h1 class="hero-title" id="hero-title">
+            <span class="title-top">TRUFFLE</span>
+            <span class="title-bottom">XIAO LONG BAO</span>
+          </h1>
+
+          <p class="hero-desc" id="hero-desc">
+            Six hand-pleated soup dumplings steamed in bamboo over cabbage leaf, crowned with shaved black truffle.
+          </p>
+
+          <!-- Default Hero Controls -->
+          <div id="hero-default-controls">
+            <div class="hero-price-row">
+              <span class="diet-mark" id="hero-diet" title="Vegetarian"><span></span></span>
+              <span class="hero-price" id="hero-price">₹220</span>
+              <button type="button" class="btn-view-dish" id="view-dish-btn">
+                VIEW THE DISH <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- In-place Dish Detail View (matches reel frame 05) -->
+          <div id="hero-dish-detail" class="hero-dish-detail" hidden>
+            <button type="button" class="back-to-table-btn" id="back-to-table-btn">← BACK TO THE TABLE</button>
+
+            <div class="flavour-head">
+              <small>FLAVOUR</small>
+              <p id="detail-flavour-text">Rich, silky, earthy</p>
+            </div>
+
+            <div class="taste-meters" id="detail-taste-meters"></div>
+
+            <div class="detail-meta-block">
+              <small>ON THE PLATE</small>
+              <p id="detail-on-plate"></p>
+            </div>
+
+            <div class="detail-meta-row">
+              <div>
+                <small>ALLERGENS</small>
+                <p id="detail-allergens"></p>
+              </div>
+              <div>
+                <small>WE POUR</small>
+                <p id="detail-pairing"></p>
+              </div>
+            </div>
+
+            <div class="detail-buy-row">
+              <div class="detail-stepper">
+                <button type="button" id="detail-qty-minus" aria-label="Decrease quantity">−</button>
+                <span id="detail-qty-val">1</span>
+                <button type="button" id="detail-qty-plus" aria-label="Increase quantity">+</button>
+              </div>
+              <button type="button" class="btn-view-dish detail-add-btn" id="detail-add-btn">
+                ADD TO YOUR TABLE · ₹220
+              </button>
+            </div>
+          </div>
+
+          <!-- Shared Dish Navigation Arrows & Dots (stays visible in both table & detail view) -->
+          <div class="hero-controls hero-controls-shared">
+            <button type="button" class="circle-arrow" id="hero-prev" aria-label="Previous dish">←</button>
+            <div class="hero-dots" id="hero-dots" role="tablist" aria-label="Signature dishes"></div>
+            <button type="button" class="circle-arrow" id="hero-next" aria-label="Next dish">→</button>
+          </div>
+
+          <p class="hero-hint">
+            <span class="hint-dot"></span>
+            DRAG THE TABLE · TAP THE DISH TO SEE WHAT'S INSIDE
+          </p>
+        </div>
+
+        <div class="hero-stage">
+          <div class="table-wrapper" id="hero-table-wrap">
+            <div class="linen-table" id="hero-table" role="region" aria-label="Rotating dinner table">
+              <svg class="table-ring-text" viewBox="0 0 500 500" aria-hidden="true">
+                <defs>
+                  <path id="tableTextPath" d="M 250,250 m -145,0 a 145,145 0 1,1 290,0 a 145,145 0 1,1 -290,0" />
+                </defs>
+                <text>
+                  <textPath href="#tableTextPath" startOffset="0%">
+                    SEA · FIRE &amp; SMOKE · MOM'S KITCHEN · HANDMADE DAILY ·
+                  </textPath>
+                </text>
+              </svg>
+              <div class="table-inner-ring" aria-hidden="true"></div>
+              <div class="active-spotlight" id="active-spotlight" aria-hidden="true"></div>
+              <div class="hero-dishes-ring" id="hero-dishes-ring"></div>
+            </div>
+            <div class="hero-ingredient-callouts" id="hero-ingredient-callouts" aria-hidden="true"></div>
+          </div>
+
+          <div class="open-status-pill" id="open-status-pill">
+            <span class="status-dot"></span>
+            <span id="open-status-text">OPEN NOW · UNTIL 23:30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dish Ingredient Modal / Popout (kept hidden fallback) -->
+      <div class="dish-modal" id="dish-modal" hidden>
+        <div class="dish-modal-backdrop" id="dish-modal-close"></div>
+        <div class="dish-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-dish-name">
+          <button type="button" class="modal-close-btn" id="modal-close-x" aria-label="Close dish details">✕</button>
+          <div class="modal-plate-stage">
+            <div class="modal-ingredients" id="modal-ingredients"></div>
+            <img id="modal-dish-img" src="" alt="" class="modal-dish-img" />
+          </div>
+          <div class="modal-info">
+            <span class="modal-zh" id="modal-dish-zh"></span>
+            <h3 id="modal-dish-name"></h3>
+            <p id="modal-dish-desc"></p>
+            <div class="modal-footer">
+              <span class="modal-price" id="modal-dish-price"></span>
+              <button type="button" class="btn-cta-gold" id="modal-add-to-table">
+                <span>ADD TO MY TABLE</span>
+                <span class="arrow-circle">+</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Crimson Section Divider Ribbon -->
+    <div class="section-ribbon" aria-hidden="true">
+      <div class="section-ribbon-track" id="mid-ticker-track">
+        <span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>DAILY TIFFIN PLANS</span><span>◆</span><span>PARTY CATERING TRAYS</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>DAILY TIFFIN PLANS</span><span>◆</span><span>PARTY CATERING TRAYS</span><span>◆</span>
+      </div>
+    </div>
+
+    <!-- 2. SET YOUR OWN TABLE -->
+    <section id="set-table" class="set-table-section">
+      <div class="set-table-grid">
+        <div class="custom-table-col">
+          <div class="wood-table-rim">
+            <div class="wood-table-linen" id="custom-table-surface">
+              <div class="custom-table-empty" id="custom-table-empty">
+                Tap <strong>+</strong> on any dish to set your table
+              </div>
+              <div class="custom-table-plates" id="custom-table-plates"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dish-picker-col">
+          <h2 class="section-heading-condensed">SET YOUR OWN<br /><span>TABLE</span></h2>
+          <div class="category-tabs" id="table-tabs" role="tablist"></div>
+          <div class="picker-list" id="picker-list"></div>
+        </div>
+
+        <aside class="ticket-col" aria-label="Your table order">
+          <div class="order-ticket">
+            <div class="ticket-header">
+              <span class="ticket-count" id="ticket-count">— 0 ITEMS</span>
+              <div class="ticket-title-row">
+                <h3>YOUR TABLE</h3>
+                <button type="button" class="clear-btn" id="clear-table-btn">CLEAR TABLE</button>
+              </div>
+            </div>
+            <div class="ticket-body" id="ticket-items">
+              <p class="ticket-empty-msg">Your table is empty. Add dishes to build a pre-order.</p>
+            </div>
+            <div class="ticket-footer">
+              <div class="ticket-total-row">
+                <span>TOTAL</span>
+                <strong id="ticket-total">₹0</strong>
+              </div>
+              <button type="button" class="btn-ticket-cta" id="order-with-booking-btn">
+                <span>PROCEED TO DELIVERY</span>
+                <span class="arrow-circle-crimson">→</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+    
+      <!-- Choose by Craving Strip (matches reel frame 08) -->
+      <div class="craving-strip" id="craving-strip" aria-label="Choose by craving">
+        <div class="craving-lead">
+          <span class="craving-zh" aria-hidden="true">菜<br />单</span>
+          <div>
+            <small>CHOOSE BY</small>
+            <strong>craving</strong>
+          </div>
+        </div>
+        <div class="craving-items" id="craving-items"></div>
+      </div>
+    </section>
+
+    <!-- 3. THE KITCHEN & COMBOS -->
+    <section id="kitchen" class="kitchen-section">
+      <div class="kitchen-banner">
+        <canvas id="kitchen-embers-canvas" class="kitchen-canvas" aria-hidden="true"></canvas>
+        <div class="kitchen-overlay"></div>
+        <div class="kitchen-banner-content">
+          <span class="eyebrow-gold">— OUR CLOUD KITCHEN</span>
+          <h2 class="kitchen-headline">
+            PURE GHEE, FRESH SPICES,<br />
+            <span class="text-gold">HOMESTYLE</span> CARE
+          </h2>
+          <p class="kitchen-sub">
+            Seed-oil-free homestyle cooking prepared fresh in small batches — tamper-proof sealed for hot delivery, daily tiffin plans, and party catering.
+          </p>
+          <a href="#menu" class="btn-glass">EXPLORE MENU →</a>
+          <div class="kitchen-caption">01 · SMALL BATCH · SEALED HOT TO YOUR DOOR</div>
+        </div>
+      </div>
+
+      <div class="combos-grid" id="combos-grid"></div>
+    </section>
+
+    <!-- 4. DINING AT MOM'S KITCHEN -->
+    <section id="dining" class="dining-section">
+      <div class="section-header-center">
+        <span class="eyebrow-muted">— COOKED FRESH DAILY —</span>
+        <h2 class="section-title-crimson">INSIDE MOM'S CLOUD KITCHEN</h2>
+        <p class="section-sub-muted">Seed-oil-free homestyle cooking, pure ghee, and tamper-proof sealed delivery.</p>
+      </div>
+      <div class="dining-strips" id="dining-strips"></div>
+    </section>
+
+    <!-- 6. OFFERS SLIDER -->
+    <section id="offers" class="offers-section">
+      <div class="offer-card-wrap">
+        <button type="button" class="slider-arrow prev" id="offer-prev" aria-label="Previous offer">‹</button>
+        <div class="offer-card" id="offer-card"></div>
+        <button type="button" class="slider-arrow next" id="offer-next" aria-label="Next offer">›</button>
+      </div>
+      <div class="offer-dots" id="offer-dots"></div>
+    </section>
+
+    <!-- 7. THE MENU BOOK (SCROLL-DRIVEN 3D PAGE TURNS) -->
+    <section id="menu" class="menu-book-section">
+      <div class="menu-pin-outer" id="menu-pin-outer">
+        <div class="menu-pin-sticky">
+          <div class="section-header-center">
+            <span class="eyebrow-muted">— THE MENU —</span>
+            <h2 class="section-title-crimson">OPEN THE <span class="text-gold">BOOK</span></h2>
+          </div>
+
+          <div class="book-stage">
+            <div class="book-3d" id="book-3d"></div>
+            <div class="book-bookmark" aria-hidden="true"></div>
+          </div>
+
+          <div class="book-controls">
+            <button type="button" class="circle-arrow-crimson" id="book-prev" aria-label="Previous page">←</button>
+            <div class="chapter-chips" id="chapter-chips"></div>
+            <button type="button" class="circle-arrow-crimson" id="book-next" aria-label="Next page">→</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 5. FROM THE SPICE JAR TO YOUR TABLE (SCROLL-LINKED JOURNEY) -->
+    <section id="cocktails" class="cocktail-section journey-section">
+      <div class="jelly-ribbon-wrap" aria-hidden="true">
+        <svg class="jelly-ribbon-svg" id="jelly-ribbon-svg" viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path id="jelly-ribbon-bg" d="M-20,60 Q360,30 720,60 T1460,60" fill="none" stroke="#5C0E14" stroke-width="46" />
+          <path id="jelly-ribbon-path" d="M-20,66 Q360,36 720,66 T1460,66" fill="none" />
+          <text class="jelly-ribbon-text">
+            <textPath id="jelly-ribbon-textpath" href="#jelly-ribbon-path" startOffset="0%">
+              WHOLE SPICES ◆ STONE-GROUND BATTER ◆ PURE GHEE ◆ COOKED TO ORDER ◆ PACKED HOT ◆ AT YOUR TABLE ◆ WHOLE SPICES ◆ STONE-GROUND BATTER ◆ PURE GHEE ◆
+            </textPath>
+          </text>
+        </svg>
+      </div>
+
+      <div class="cocktail-pin-outer journey-pin-outer" id="cocktail-pin-outer">
+        <div class="cocktail-pin-sticky journey-pin-sticky">
+          <div class="journey-header">
+            <div>
+              <span class="journey-kicker">WHY MOM'S KITCHEN · HOW IT'S MADE</span>
+              <h2 class="journey-title">From the spice jar <em>to your table.</em></h2>
+            </div>
+            <p class="journey-sub">Follow a plate from point A to point B. Keep scrolling, or tap any step to jump there.</p>
+          </div>
+
+          <div class="journey-viewport">
+            <div class="journey-track" id="cocktail-track">
+              <svg class="journey-wave-svg" id="journey-wave-svg" viewBox="0 0 1920 120" preserveAspectRatio="none" aria-hidden="true">
+                <path id="journey-wave-bg" d="M 184,32 C 344,32 344,88 504,88 C 664,88 664,32 824,32 C 984,32 984,88 1144,88 C 1304,88 1304,32 1464,32 C 1624,32 1624,88 1784,88" fill="none" stroke="#dfd4c6" stroke-width="2" stroke-dasharray="5 6" />
+                <path id="journey-wave-progress" d="M 184,32 C 344,32 344,88 504,88 C 664,88 664,32 824,32 C 984,32 984,88 1144,88 C 1304,88 1304,32 1464,32 C 1624,32 1624,88 1784,88" fill="none" stroke="#b88918" stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+              <!-- Cards injected by app.js -->
+            </div>
+          </div>
+
+          <div class="journey-footer-bar">
+            <div class="journey-bars" id="journey-bars" aria-hidden="true"></div>
+            <div class="journey-counter">
+              <strong id="cocktail-progress-num">A</strong>
+              <span>Point A to point B · 6 steps</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FIRE & STEAM WIPE -->
+    <section id="fire-steam" class="fire-steam-section">
+      <div class="outlined-marquee top" aria-hidden="true">
+        <span>FIRE &amp; STEAM · WOK HEI · DIM SUM · FIRE &amp; STEAM · WOK HEI · DIM SUM ·</span>
+      </div>
+
+      <div class="wipe-frame" id="wipe-frame">
+        <!-- Base layer: STEAM -->
+        <div class="wipe-layer wipe-steam">
+          <canvas id="steam-canvas" class="station-canvas" aria-hidden="true"></canvas>
+          <div class="station-content right">
+            <div class="station-num">03</div>
+            <div class="station-title">STEAM</div>
+            <div class="station-sub">BAMBOO, SLOW &amp; SOFT</div>
+          </div>
+        </div>
+
+        <!-- Clipped layer: FIRE -->
+        <div class="wipe-layer wipe-fire" id="wipe-fire-layer">
+          <canvas id="fire-canvas" class="station-canvas" aria-hidden="true"></canvas>
+          <div class="station-content left">
+            <div class="station-num">02</div>
+            <div class="station-title">FIRE</div>
+            <div class="station-sub">WOK HEI AT 400°</div>
+          </div>
+        </div>
+
+        <!-- Center callout -->
+        <div class="wipe-center-cta">
+          <h2>SMALL BATCH.<br /><span class="text-gold">SEALED HOT.</span></h2>
+          <p>Cooked fresh to order and dispatched in insulated packs.</p>
+          <a href="#booking" class="btn-cta-gold">ORDER FOR DELIVERY →</a>
+        </div>
+
+        <!-- Corner catering card -->
+        <div class="seat-3d-card">
+          <span class="seat-3d-kicker">EVENTS &amp; OFFICES</span>
+          <strong>Order catering trays</strong>
+          <button type="button" class="btn-explore-venue" id="explore-venue-btn">SERVICE OPTIONS →</button>
+        </div>
+
+        <!-- Draggable wipe handle -->
+        <div class="wipe-divider" id="wipe-divider" role="slider" aria-label="Wipe between Fire and Steam stations" aria-valuemin="5" aria-valuemax="95" aria-valuenow="35" tabindex="0">
+          <span class="wipe-knob">← →</span>
+        </div>
+      </div>
+
+      <div class="outlined-marquee bottom" aria-hidden="true">
+        <span>OPEN FLAME · MADE TO ORDER · HAND FOLDED · OPEN FLAME · MADE TO ORDER ·</span>
+      </div>
+
+    </section>
+
+    <!-- 9. EVERY NIGHT HAS A MOOD -->
+    <section id="nights" class="nights-section">
+      <div class="nights-card">
+        <div class="nights-header">
+          <span class="eyebrow-gold">DAILY MEAL SCHEDULE</span>
+          <h2>EVERY DAY HAS A SPECIAL.</h2>
+        </div>
+
+        <div class="nights-marquee-wrap" id="nights-marquee-wrap">
+          <div class="nights-track" id="nights-track"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 10. BOOK A TABLE -->
+    <section id="booking" class="booking-section">
+      <div class="booking-card">
+        <div class="booking-form-col">
+          <span class="eyebrow-crimson">— DELIVERY · PICKUP · CATERING</span>
+          <h2 class="section-title-crimson left">PLACE AN <span class="text-gold">ORDER</span></h2>
+
+          <div class="preorder-banner" id="preorder-banner" hidden>
+            <div>
+              <strong>Pre-order attached</strong>
+              <span id="preorder-summary-text"></span>
+            </div>
+            <button type="button" id="clear-preorder-btn" aria-label="Remove pre-order">✕</button>
+          </div>
+
+          <div class="order-auth-status" id="order-auth-status">
+            <span>Google account required to place your final order</span>
+            <button type="button" id="order-signin-inline-btn">Sign in with Google</button>
+          </div>
+
+          <form id="booking-form" novalidate>
+            <div class="field-group">
+              <label>1. PICK A DAY</label>
+              <div class="chip-row" id="date-chips"></div>
+            </div>
+
+            <div class="field-group">
+              <label>2. SELECT TIME</label>
+              <div class="chip-row" id="time-chips"></div>
+            </div>
+
+            <div class="field-group">
+              <label>3. CHOOSE FULFILMENT</label>
+              <div class="zone-grid" id="zone-chips"></div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label>4. SERVINGS</label>
+                <div class="stepper">
+                  <button type="button" id="guests-minus" aria-label="Decrease guests">−</button>
+                  <strong id="guests-count">2</strong>
+                  <button type="button" id="guests-plus" aria-label="Increase guests">+</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="guest-name">5. YOUR NAME</label>
+                <input id="guest-name" type="text" placeholder="e.g. Aarav Sharma" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="guest-phone">6. PHONE NUMBER</label>
+              <input id="guest-phone" type="tel" placeholder="+91 98765 43210" required />
+            </div>
+
+            <p class="form-error" id="booking-error" role="alert"></p>
+
+            <div class="booking-actions">
+              <button type="submit" class="btn-cta-gold large">
+                <span>CONFIRM ORDER REQUEST</span>
+                <span class="arrow-circle">→</span>
+              </button>
+              <button type="button" class="btn-outline-dark" id="booking-3d-btn">CATERING OPTIONS</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="booking-preview-col">
+          <div class="booking-photo-panel" id="booking-photo-panel">
+            <img id="booking-zone-img" src="assets/images/veg-thali.jpg" alt="Selected seat zone" />
+            <div class="booking-photo-scrim"></div>
+            <div class="booking-photo-label">
+              <span id="booking-zone-label">SUNSET DECK</span>
+              <small id="booking-zone-sub">Front-row horizon</small>
+            </div>
+          </div>
+
+          <div class="live-booking-ticket" id="live-booking-ticket">
+            <div class="live-ticket-stamp" id="booking-stamp" hidden>REQUESTED</div>
+            <div class="live-ticket-head">
+              <span>MOM'S KITCHEN · RESERVATION</span>
+              <strong id="ticket-ref">#MK-2026</strong>
+            </div>
+            <div class="live-ticket-grid">
+              <div><small>DATE</small><strong id="ticket-date">—</strong></div>
+              <div><small>TIME</small><strong id="ticket-time">—</strong></div>
+              <div><small>GUESTS</small><strong id="ticket-guests">2 Guests</strong></div>
+              <div><small>ZONE</small><strong id="ticket-zone">Sunset deck</strong></div>
+            </div>
+            <div class="live-ticket-preorder" id="ticket-preorder-line" hidden></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 3D Venue Seat Picker Modal -->
+  <div class="dish-modal" id="venue-3d-modal" hidden>
+    <div class="dish-modal-backdrop" id="venue-modal-close"></div>
+    <div class="venue-modal-card" role="dialog" aria-modal="true" aria-labelledby="venue-modal-title">
+      <button type="button" class="modal-close-btn" id="venue-close-x" aria-label="Close 3D venue view">✕</button>
+      <span class="eyebrow-gold">DELIVERY &amp; CATERING</span>
+      <h3 id="venue-modal-title">CHOOSE YOUR SERVICE OPTION</h3>
+      <p class="venue-sub">Select how you would like your freshly cooked order fulfilled.</p>
+      <div class="floorplan-3d" id="floorplan-3d">
+        <button type="button" class="fp-zone fp-sunset" data-zone="delivery">
+          <strong>EXPRESS DELIVERY</strong><span>35–45 min hot dispatch</span>
+        </button>
+        <button type="button" class="fp-zone fp-terrace" data-zone="scheduled">
+          <strong>SCHEDULED SLOT</strong><span>Pick your exact hour</span>
+        </button>
+        <button type="button" class="fp-zone fp-bar" data-zone="pickup">
+          <strong>PICKUP COUNTER</strong><span>Ready in 20 mins</span>
+        </button>
+        <button type="button" class="fp-zone fp-lounge" data-zone="catering">
+          <strong>PARTY CATERING</strong><span>Bulk trays for 10+ guests</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. CRIMSON FOOTER CARD (MATCHES VIDEO-37391 FRAME 16) -->
+  <section class="site-footer-wrap">
+    <div class="site-footer-card reveal">
+      <div class="footer-top-row">
+        <div class="footer-headline">
+          <span>Homestyle Meals,</span>
+          <strong>Delivered Hot.</strong>
+        </div>
+        <div class="footer-brand-mark">
+          <span class="brand-small">MOM'S</span>
+          <span class="brand-main">KITCHEN</span>
+          <small>CLOUD KITCHEN</small>
+        </div>
+      </div>
+
+      <div class="footer-cols">
+        <div>
+          <small>EXPLORE</small>
+          <a href="#menu">Food menu</a>
+          <a href="#cocktails">Drinks</a>
+          <a href="#offers">Offers</a>
+        </div>
+        <div>
+          <small>RESERVATIONS</small>
+          <a href="#booking">Book a table</a>
+          <a href="#booking" id="footer-3d-link">Book in 3D view</a>
+        </div>
+        <div>
+          <small>FIND US</small>
+          <p>Beach Road, Seafront Promenade<br />Your City · 000 000</p>
+          <p>hello@momskitchen.in · +91 98765 43210</p>
+        </div>
+        <div>
+          <small>HOURS</small>
+          <p>Mon · Closed</p>
+          <p>Tue–Thu · 12:30 PM – 11:30 PM</p>
+          <p>Fri–Sat · 12:30 PM – 12:30 AM</p>
+          <p>Sun · 12:00 PM – 11:30 PM</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <span>© 2026 Mom's Kitchen · Bar &amp; Kitchen. All rights reserved.</span>
+        <span>Please drink responsibly.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Google Sign-In Modal (Firebase Auth) -->
+  <div class="dish-modal" id="auth-modal" hidden>
+    <div class="dish-modal-backdrop" id="auth-modal-close"></div>
+    <div class="venue-modal-card auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <button type="button" class="modal-close-btn" id="auth-modal-x" aria-label="Close sign in dialog">✕</button>
+      <span class="eyebrow-gold">SECURE CHECKOUT · FIREBASE AUTH</span>
+      <h3 id="auth-modal-title">SIGN IN WITH GOOGLE</h3>
+      <p class="venue-sub">Please register or sign in with your Google account to confirm and place your final order.</p>
+
+      <button type="button" class="btn-google-signin" id="google-signin-btn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.4H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.6-5 6.8-5z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <p class="auth-modal-error" id="auth-modal-error" role="alert"></p>
+
+      <div class="firebase-setup-note" id="firebase-setup-note" hidden>
+        <strong>Setup needed:</strong> Paste your Firebase Web App config keys in
+        <code>firebase-config.js</code> or inside <a href="admin.html#settings">Admin → Firebase Settings</a>,
+        enable <strong>Google</strong> under Authentication → Sign-in method, and add
+        <code>127.0.0.1</code> and <code>localhost</code> to Authorized domains.
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sticky Marquee Ticker -->
+  <footer class="bottom-ticker" aria-label="Restaurant highlights">
+    <div class="ticker-track" id="bottom-ticker-track"></div>
+  </footer>
+
+  <script src="data.js?v=20261229i"></script>
+  <script src="firebase-config.js?v=20261229i"></script>
+  <script src="site-store.js?v=20261229i"></script>
+  <script src="app.js?v=20261229i"></script>
+  <script type="module" src="auth.js?v=20261229i"></script>
+</body>
+</html>

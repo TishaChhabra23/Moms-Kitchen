@@ -1,0 +1,1548 @@
+(() => {
+  const DATA = window.SITE_DATA;
+  if (!DATA) return;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  // ---------- 0. NAVBAR & LIVE OPEN STATUS ----------
+  const navBurger = $("#nav-burger");
+  const navLinks = $("#nav-links");
+  if (navBurger && navLinks) {
+    navBurger.addEventListener("click", () => {
+      const open = navLinks.classList.toggle("is-open");
+      navBurger.setAttribute("aria-expanded", String(open));
+    });
+    $$("a", navLinks).forEach((link) => {
+      link.addEventListener("click", () => {
+        navLinks.classList.remove("is-open");
+        navBurger.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  function updateOpenStatus() {
+    const pill = $("#open-status-pill");
+    const text = $("#open-status-text");
+    if (!pill || !text) return;
+
+    const now = new Date();
+    const day = now.getDay();
+    const todayHours = DATA.hours[day];
+    if (!todayHours) {
+      pill.classList.add("is-closed");
+      text.textContent = "CLOSED TODAY · OPENS TUE 12:30";
+      return;
+    }
+
+    const [oh, om] = todayHours.open.split(":").map(Number);
+    const [ch, cm] = todayHours.close.split(":").map(Number);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const openMins = oh * 60 + om;
+    let closeMins = ch * 60 + cm;
+    if (closeMins < openMins) closeMins += 24 * 60;
+
+    if (nowMins >= openMins && nowMins < closeMins) {
+      pill.classList.remove("is-closed");
+      text.textContent = `OPEN NOW · UNTIL ${todayHours.close}`;
+    } else {
+      pill.classList.add("is-closed");
+      text.textContent = `CLOSED · OPENS AT ${todayHours.open}`;
+    }
+  }
+  updateOpenStatus();
+
+  // ---------- 1. HERO ROTATING TABLE ----------
+  const dishes = DATA.signatureDishes;
+  const heroRing = $("#hero-dishes-ring");
+  const heroTable = $("#hero-table");
+  const heroTableWrap = $("#hero-table-wrap");
+  const heroDots = $("#hero-dots");
+  let currentDish = 0;
+  let tableRotation = 0;
+
+  if (heroRing && heroDots) {
+    const radiusPct = 36; // % from center
+    dishes.forEach((d, i) => {
+      // Dish i=0 sits on the left (180deg) facing the copy column
+      const angleDeg = 180 + i * (360 / dishes.length);
+      const rad = (angleDeg * Math.PI) / 180;
+      const x = 50 + radiusPct * Math.cos(rad);
+      const y = 50 + radiusPct * Math.sin(rad);
+
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "hero-dish-slot";
+      slot.style.left = `${x}%`;
+      slot.style.top = `${y}%`;
+      slot.setAttribute("aria-label", `${d.name} — ₹${d.price}`);
+      slot.innerHTML = `<div class="hero-dish-plate"><img src="${d.img}" alt="${d.name}" loading="${i < 3 ? "eager" : "lazy"}" /></div>`;
+      slot.addEventListener("click", () => {
+        if (i === currentDish) {
+          openDishModal(d);
+        } else {
+          goToDish(i);
+        }
+      });
+      heroRing.appendChild(slot);
+
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "hero-dot";
+      dot.setAttribute("aria-label", `Show ${d.name}`);
+      dot.addEventListener("click", () => goToDish(i));
+      heroDots.appendChild(dot);
+    });
+  }
+
+  let detailOpen = false;
+  let detailQty = 1;
+  // On mobile (<=768px) text is above the table, so add +90deg to put active dish at top (12 o'clock)
+  const getMobileAngleOffset = () => (window.innerWidth <= 768 ? 90 : 0);
+
+  function renderHeroDish() {
+    const d = dishes[currentDish];
+    const effectiveRot = tableRotation + getMobileAngleOffset();
+    $("#hero-index").textContent = `${d.index} / 0${dishes.length}`;
+    $("#hero-category").textContent = d.category;
+
+    const heroSec = $("#hero");
+    if (heroSec) {
+      if (d.themeBg) heroSec.style.background = d.themeBg;
+      heroSec.classList.toggle("is-dish-detail", detailOpen);
+    }
+
+    const words = d.name.split(" ");
+    const splitAt = Math.max(1, Math.floor(words.length / 2));
+    const topWords = words.slice(0, splitAt).join(" ");
+    const bottomWords = words.slice(splitAt).join(" ");
+    $("#hero-title").innerHTML = `<span class="title-top">${topWords}</span><span class="title-bottom">${bottomWords}</span>`;
+    $("#hero-desc").textContent = d.desc;
+    $("#hero-price").textContent = `${DATA.brand.currency}${d.price}`;
+
+    const diet = $("#hero-diet");
+    diet.classList.toggle("is-veg", d.veg);
+    diet.title = d.veg ? "Vegetarian" : "Non-vegetarian";
+
+    $$(".hero-dish-slot").forEach((el, i) => {
+      el.classList.toggle("is-active", i === currentDish);
+      if (i === currentDish && d.ringColor) {
+        el.style.setProperty("--ring-color", d.ringColor);
+      }
+      const plate = $(".hero-dish-plate", el);
+      if (plate) {
+        const scale = i === currentDish ? (detailOpen ? 1.24 : 1.14) : 0.94;
+        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${scale})`;
+      }
+    });
+    $$(".hero-dot").forEach((el, i) => el.classList.toggle("is-active", i === currentDish));
+
+    if (heroTable) {
+      heroTable.style.transform = `rotate(${effectiveRot}deg)`;
+    }
+
+    if (detailOpen) {
+      renderInlineDishDetail(d);
+    } else {
+      const callouts = $("#hero-ingredient-callouts");
+      if (callouts) callouts.innerHTML = "";
+    }
+  }
+
+  function renderInlineDishDetail(d) {
+    $("#detail-flavour-text").textContent = d.flavour || "";
+    $("#detail-on-plate").textContent = d.onPlate || (d.ingredients || []).join(" · ");
+    $("#detail-allergens").textContent = d.allergens || "Ask server";
+    $("#detail-pairing").textContent = d.pairing || "House tea";
+
+    const metersWrap = $("#detail-taste-meters");
+    if (metersWrap && d.meters) {
+      const keys = [
+        ["HEAT", d.meters.heat],
+        ["UMAMI", d.meters.umami],
+        ["SWEET", d.meters.sweet],
+        ["TANG", d.meters.tang],
+        ["SMOKE", d.meters.smoke],
+      ];
+      metersWrap.innerHTML = keys
+        .map(
+          ([label, val]) => `
+        <div class="meter-col">
+          <small>${label}</small>
+          <div class="meter-bars">
+            ${[1, 2, 3, 4, 5].map((n) => `<span class="meter-seg ${n <= val ? "is-on" : ""}"></span>`).join("")}
+          </div>
+        </div>`
+        )
+        .join("");
+    }
+
+    $("#detail-qty-val").textContent = String(detailQty);
+    $("#detail-add-btn").textContent = `ADD TO YOUR TABLE · ${DATA.brand.currency}${d.price * detailQty}`;
+
+    const callouts = $("#hero-ingredient-callouts");
+    if (callouts) {
+      callouts.innerHTML = "";
+      const isMobile = window.innerWidth <= 768;
+      // Clean vertical arc to the right of the active zoomed plate on desktop
+      const spots = isMobile
+        ? [
+            { left: "6%", top: "40%" },
+            { left: "58%", top: "40%" },
+            { left: "6%", top: "62%" },
+            { left: "58%", top: "62%" },
+          ]
+        : [
+            { left: "34%", top: "24%" },
+            { left: "40%", top: "39%" },
+            { left: "42%", top: "55%" },
+            { left: "35%", top: "71%" },
+          ];
+      (d.ingredients || []).slice(0, 4).forEach((ing, i) => {
+        const tag = document.createElement("span");
+        tag.className = "table-callout-tag";
+        tag.textContent = ing;
+        tag.style.left = spots[i].left;
+        tag.style.top = spots[i].top;
+        tag.style.animationDelay = `${i * 75}ms`;
+        callouts.appendChild(tag);
+      });
+    }
+  }
+
+  function openDishModal(dish) {
+    detailOpen = true;
+    detailQty = 1;
+    $("#hero-default-controls").hidden = true;
+    $("#hero-dish-detail").hidden = false;
+    renderHeroDish();
+    if (dish && dish.id !== dishes[currentDish].id) {
+      const idx = dishes.findIndex((x) => x.id === dish.id);
+      if (idx >= 0) goToDish(idx);
+    }
+  }
+
+  function closeInlineDishDetail() {
+    detailOpen = false;
+    $("#hero-dish-detail").hidden = true;
+    $("#hero-default-controls").hidden = false;
+    renderHeroDish();
+  }
+
+  $("#back-to-table-btn")?.addEventListener("click", closeInlineDishDetail);
+  $("#detail-qty-minus")?.addEventListener("click", () => {
+    detailQty = Math.max(1, detailQty - 1);
+    renderInlineDishDetail(dishes[currentDish]);
+  });
+  $("#detail-qty-plus")?.addEventListener("click", () => {
+    detailQty = Math.min(12, detailQty + 1);
+    renderInlineDishDetail(dishes[currentDish]);
+  });
+  $("#detail-add-btn")?.addEventListener("click", () => {
+    const d = dishes[currentDish];
+    for (let i = 0; i < detailQty; i++) addToTable(d.id);
+    closeInlineDishDetail();
+    $("#set-table")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  function goToDish(index) {
+    const len = dishes.length;
+    const target = ((index % len) + len) % len;
+    // Shortest angular step
+    let diff = target - currentDish;
+    if (diff > len / 2) diff -= len;
+    if (diff < -len / 2) diff += len;
+    currentDish = target;
+    tableRotation -= diff * (360 / len);
+    renderHeroDish();
+  }
+
+  $("#hero-prev")?.addEventListener("click", () => goToDish(currentDish - 1));
+  $("#hero-next")?.addEventListener("click", () => goToDish(currentDish + 1));
+  $("#view-dish-btn")?.addEventListener("click", () => openDishModal(dishes[currentDish]));
+
+  // Pointer drag on rotating table
+  if (heroTableWrap && heroTable) {
+    let dragging = false;
+    let startX = 0;
+    let dragStartRot = 0;
+
+    heroTableWrap.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".hero-dish-slot")) return;
+      dragging = true;
+      startX = e.clientX;
+      dragStartRot = tableRotation;
+      heroTable.classList.add("is-dragging");
+      heroTableWrap.setPointerCapture(e.pointerId);
+    });
+
+    heroTableWrap.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      tableRotation = dragStartRot + dx * 0.28;
+      const effectiveRot = tableRotation + getMobileAngleOffset();
+      heroTable.style.transform = `rotate(${effectiveRot}deg)`;
+      $$(".hero-dish-plate").forEach((plate, i) => {
+        plate.style.transform = `rotate(${-effectiveRot}deg) scale(${i === currentDish ? 1.14 : 0.94})`;
+      });
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      heroTable.classList.remove("is-dragging");
+      const step = 360 / dishes.length;
+      const snappedSteps = Math.round(-tableRotation / step);
+      tableRotation = -snappedSteps * step;
+      currentDish = ((snappedSteps % dishes.length) + dishes.length) % dishes.length;
+      renderHeroDish();
+    };
+    heroTableWrap.addEventListener("pointerup", endDrag);
+    heroTableWrap.addEventListener("pointercancel", endDrag);
+  }
+  window.addEventListener("resize", renderHeroDish);
+  renderHeroDish();
+
+  // Legacy modal fallback listeners
+  const dishModal = $("#dish-modal");
+  function closeDishModal() {
+    if (dishModal) dishModal.hidden = true;
+  }
+  $("#dish-modal-close")?.addEventListener("click", closeDishModal);
+  $("#modal-close-x")?.addEventListener("click", closeDishModal);
+
+  // ---------- 2. SET YOUR OWN TABLE ----------
+  const tableOrder = {}; // dishId -> qty
+  let activeTableCat = DATA.tableCategories[0].id;
+  const tableTabsEl = $("#table-tabs");
+  const pickerListEl = $("#picker-list");
+  const customPlatesEl = $("#custom-table-plates");
+  const customEmptyEl = $("#custom-table-empty");
+
+  const tableSpots = [
+    { x: 50, y: 24 },
+    { x: 24, y: 46 },
+    { x: 76, y: 46 },
+    { x: 35, y: 74 },
+    { x: 66, y: 74 },
+    { x: 50, y: 50 },
+    { x: 30, y: 28 },
+    { x: 70, y: 28 },
+  ];
+
+  function renderTableTabs() {
+    if (!tableTabsEl) return;
+    tableTabsEl.innerHTML = "";
+    DATA.tableCategories.forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `cat-tab ${cat.id === activeTableCat ? "is-active" : ""}`;
+      btn.textContent = cat.label;
+      btn.addEventListener("click", () => {
+        activeTableCat = cat.id;
+        renderTableTabs();
+        renderPickerList();
+      });
+      tableTabsEl.appendChild(btn);
+    });
+  }
+
+  function renderPickerList() {
+    if (!pickerListEl) return;
+    pickerListEl.innerHTML = "";
+    const filtered = DATA.tableDishes.filter((d) => d.category === activeTableCat);
+    filtered.forEach((d) => {
+      const qty = tableOrder[d.id] || 0;
+      const row = document.createElement("div");
+      row.className = "picker-item";
+      row.innerHTML = `
+        <div class="picker-thumb-wrap">
+          <img class="picker-thumb" src="${d.img}" alt="${d.name}" loading="lazy" />
+          ${qty > 0 ? `<span class="picker-count-pill">${qty}</span>` : ""}
+        </div>
+        <div class="picker-info">
+          <h4>${d.name} <span class="${d.veg ? "dot-veg" : "dot-nonveg"}" title="${d.veg ? "Veg" : "Non-veg"}"></span></h4>
+          <p>${d.desc}</p>
+        </div>
+        <div class="picker-price">${DATA.brand.currency}${d.price}</div>
+        <button type="button" class="btn-plus" aria-label="Add ${d.name}">+</button>
+      `;
+      $(".btn-plus", row).addEventListener("click", () => addToTable(d.id));
+      pickerListEl.appendChild(row);
+    });
+  }
+
+  function addToTable(dishId) {
+    tableOrder[dishId] = (tableOrder[dishId] || 0) + 1;
+    renderPickerList();
+    renderCustomTable();
+    renderTicket();
+  }
+
+  function removeFromTable(dishId) {
+    if (!tableOrder[dishId]) return;
+    tableOrder[dishId] -= 1;
+    if (tableOrder[dishId] <= 0) delete tableOrder[dishId];
+    renderPickerList();
+    renderCustomTable();
+    renderTicket();
+  }
+
+  function computePlateLayout(count) {
+    const spots = [];
+    if (count === 1) {
+      return { size: 34, spots: [{ x: 50, y: 50 }] };
+    }
+    if (count <= 6) {
+      const r = count === 2 ? 22 : count <= 4 ? 26 : 29;
+      const size = count <= 3 ? 29 : count === 4 ? 27 : 24;
+      for (let i = 0; i < count; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / count;
+        spots.push({ x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) });
+      }
+      return { size, spots };
+    }
+    // 7+ dishes: clean concentric two-ring layout (no wrapping/overlapping)
+    const outerCount = Math.min(8, Math.ceil(count * 0.68));
+    const innerCount = count - outerCount;
+    const size = count <= 9 ? 20.5 : count <= 11 ? 18.5 : 17;
+    const outerR = 35;
+    for (let i = 0; i < outerCount; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / outerCount;
+      spots.push({ x: 50 + outerR * Math.cos(a), y: 50 + outerR * Math.sin(a) });
+    }
+    if (innerCount === 1) {
+      spots.push({ x: 50, y: 50 });
+    } else {
+      const innerR = innerCount <= 3 ? 13 : 16;
+      for (let i = 0; i < innerCount; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / innerCount;
+        spots.push({ x: 50 + innerR * Math.cos(a), y: 50 + innerR * Math.sin(a) });
+      }
+    }
+    return { size, spots };
+  }
+
+  function renderCustomTable() {
+    if (!customPlatesEl || !customEmptyEl) return;
+    const entries = Object.entries(tableOrder);
+    customEmptyEl.style.display = entries.length ? "none" : "flex";
+    customPlatesEl.innerHTML = "";
+
+    const { size, spots } = computePlateLayout(entries.length);
+    entries.forEach(([id, qty], idx) => {
+      const dish = DATA.tableDishes.find((d) => d.id === id) || DATA.signatureDishes.find((d) => d.id === id);
+      if (!dish) return;
+      const spot = spots[idx];
+      const plate = document.createElement("div");
+      plate.className = "dropped-plate";
+      plate.style.width = `${size}%`;
+      plate.style.left = `${spot.x}%`;
+      plate.style.top = `${spot.y}%`;
+      plate.innerHTML = `
+        <img src="${dish.img}" alt="${dish.name}" />
+        ${qty > 1 ? `<span class="plate-qty-badge">× ${qty}</span>` : ""}
+      `;
+      customPlatesEl.appendChild(plate);
+    });
+  }
+
+  function getOrderSummary() {
+    let total = 0;
+    let count = 0;
+    const lines = [];
+    Object.entries(tableOrder).forEach(([id, qty]) => {
+      const dish = DATA.tableDishes.find((d) => d.id === id) || DATA.signatureDishes.find((d) => d.id === id);
+      if (!dish) return;
+      total += dish.price * qty;
+      count += qty;
+      lines.push({ dish, qty });
+    });
+    return { total, count, lines };
+  }
+
+  function renderTicket() {
+    const { total, count, lines } = getOrderSummary();
+    $("#ticket-count").textContent = `— ${count} ${count === 1 ? "ITEM" : "ITEMS"}`;
+    $("#ticket-total").textContent = `${DATA.brand.currency}${total.toLocaleString("en-IN")}`;
+
+    const body = $("#ticket-items");
+    if (!lines.length) {
+      body.innerHTML = `<p class="ticket-empty-msg">Your table is empty. Add dishes to build a pre-order.</p>`;
+      return;
+    }
+
+    body.innerHTML = "";
+    lines.forEach(({ dish, qty }) => {
+      const row = document.createElement("div");
+      row.className = "ticket-line";
+      row.innerHTML = `
+        <span class="ticket-line-name">${qty > 1 ? `${qty} × ` : ""}${dish.name}</span>
+        <div class="ticket-line-right">
+          <strong>${DATA.brand.currency}${(dish.price * qty).toLocaleString("en-IN")}</strong>
+          <button type="button" class="btn-minus" aria-label="Remove one ${dish.name}">−</button>
+        </div>
+      `;
+      $(".btn-minus", row).addEventListener("click", () => removeFromTable(dish.id));
+      body.appendChild(row);
+    });
+  }
+
+  $("#clear-table-btn")?.addEventListener("click", () => {
+    Object.keys(tableOrder).forEach((k) => delete tableOrder[k]);
+    renderPickerList();
+    renderCustomTable();
+    renderTicket();
+  });
+
+  $("#order-with-booking-btn")?.addEventListener("click", () => {
+    attachPreorderToBooking();
+    $("#booking")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Start with an empty table
+  renderTableTabs();
+  renderPickerList();
+  renderCustomTable();
+  renderTicket();
+
+  // ---------- 3. COMBOS & KITCHEN EMBERS ----------
+  const combosGrid = $("#combos-grid");
+  if (combosGrid) {
+    DATA.combos.forEach((c) => {
+      const card = document.createElement("article");
+      card.className = "combo-card";
+      card.innerHTML = `
+        <div class="combo-media" style="background:${c.bg}">
+          <span class="combo-badge">${c.badge}</span>
+          <img src="${c.img}" alt="${c.title}" loading="lazy" />
+          <span class="combo-tag">${c.tag}</span>
+          <span class="combo-rating">${c.rating} ★ | ${c.reviews}</span>
+        </div>
+        <div class="combo-body">
+          <h3>${c.title}</h3>
+          <p class="combo-sub">${c.sub}</p>
+          <div class="combo-price-row">
+            <div>
+              <span class="combo-old">${DATA.brand.currency}${c.oldPrice.toLocaleString("en-IN")}</span>
+              <strong class="combo-now">${DATA.brand.currency}${c.price.toLocaleString("en-IN")}</strong>
+            </div>
+            <span class="combo-save">Save ${DATA.brand.currency}${c.save.toLocaleString("en-IN")}</span>
+          </div>
+        </div>
+      `;
+      combosGrid.appendChild(card);
+    });
+  }
+
+  // Pre-blurred ember glow sprite (from HOW-WE-MADE.md performance pass)
+  function createGlowSprite(colorInner, colorOuter) {
+    const sprite = document.createElement("canvas");
+    sprite.width = 48;
+    sprite.height = 48;
+    const sctx = sprite.getContext("2d");
+    const g = sctx.createRadialGradient(24, 24, 2, 24, 24, 24);
+    g.addColorStop(0, colorInner);
+    g.addColorStop(0.4, colorOuter);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, 48, 48);
+    return sprite;
+  }
+
+  function initEmberCanvas(canvasId, count, mode = "fire") {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const sprite =
+      mode === "fire"
+        ? createGlowSprite("rgba(255,220,110,0.95)", "rgba(234,61,21,0.45)")
+        : createGlowSprite("rgba(255,255,255,0.24)", "rgba(240,232,220,0.06)");
+
+    const particles = Array.from({ length: count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: mode === "fire" ? 8 + Math.random() * 20 : 32 + Math.random() * 58,
+      vy: mode === "fire" ? -(0.002 + Math.random() * 0.004) : -(0.001 + Math.random() * 0.002),
+      vx: (Math.random() - 0.5) * 0.0015,
+    }));
+
+    let visible = false;
+    const obs = new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting;
+    });
+    obs.observe(canvas);
+
+    function resize() {
+      canvas.width = canvas.clientWidth || 600;
+      canvas.height = canvas.clientHeight || 400;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    function tick() {
+      if (visible) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          p.y += p.vy;
+          p.x += p.vx;
+          if (p.y < -0.1) {
+            p.y = 1.1;
+            p.x = Math.random();
+          }
+          ctx.drawImage(sprite, p.x * canvas.width - p.size / 2, p.y * canvas.height - p.size / 2, p.size, p.size);
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  initEmberCanvas("kitchen-embers-canvas", 36, "fire");
+  initEmberCanvas("fire-canvas", 32, "fire");
+  initEmberCanvas("steam-canvas", 22, "steam");
+
+  // ---------- 4. DINING STRIPS (MOBILE TAP VS SCROLL) ----------
+  const stripsWrap = $("#dining-strips");
+  let openStripIndex = 1; // Dim Sum open by default
+  let tapLockedScrollY = null;
+
+  if (stripsWrap) {
+    DATA.diningStrips.forEach((s, idx) => {
+      const el = document.createElement("div");
+      el.className = `dining-strip ${idx === openStripIndex ? "is-open" : ""}`;
+      el.style.backgroundColor = s.accent;
+      el.innerHTML = `
+        <img class="strip-bg-img" src="${s.img}" alt="${s.title}" loading="lazy" />
+        <div class="strip-scrim"></div>
+        <span class="strip-vertical-label">${s.label}</span>
+        <div class="strip-open-content">
+          <span class="strip-kicker">MOM'S KITCHEN</span>
+          <h3>${s.title}</h3>
+          <p>${s.sub}</p>
+        </div>
+      `;
+      el.addEventListener("mouseenter", () => {
+        if (window.innerWidth > 768) setOpenStrip(idx);
+      });
+      el.addEventListener("click", () => {
+        setOpenStrip(idx);
+        if (window.innerWidth <= 768) {
+          tapLockedScrollY = window.scrollY;
+        }
+      });
+      stripsWrap.appendChild(el);
+    });
+  }
+
+  function setOpenStrip(idx) {
+    openStripIndex = idx;
+    $$(".dining-strip").forEach((el, i) => el.classList.toggle("is-open", i === idx));
+  }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (window.innerWidth > 768) return;
+      if (tapLockedScrollY !== null) {
+        if (Math.abs(window.scrollY - tapLockedScrollY) < window.innerHeight * 0.33) return;
+        tapLockedScrollY = null;
+      }
+      const targetY = window.innerHeight * 0.55;
+      const stripEls = $$(".dining-strip");
+      stripEls.forEach((el, idx) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= targetY && rect.bottom >= targetY && idx !== openStripIndex) {
+          setOpenStrip(idx);
+        }
+      });
+    },
+    { passive: true }
+  );
+
+  // ---------- 5. FROM THE SPICE JAR TO YOUR TABLE (JOURNEY) ----------
+  const cocktailTrack = $("#cocktail-track");
+  const journeyBarsEl = $("#journey-bars");
+  const waveProgressPath = $("#journey-wave-progress");
+  const journeySteps = DATA.journeySteps || [];
+  let waveTotalLen = 0;
+
+  if (waveProgressPath && typeof waveProgressPath.getTotalLength === "function") {
+    waveTotalLen = waveProgressPath.getTotalLength();
+    waveProgressPath.style.strokeDasharray = `${waveTotalLen}`;
+    waveProgressPath.style.strokeDashoffset = `${waveTotalLen}`;
+  }
+
+  if (cocktailTrack && journeySteps.length) {
+    journeySteps.forEach((step, idx) => {
+      const card = document.createElement("article");
+      card.className = `journey-card ${idx % 2 === 1 ? "is-even" : "is-odd"} ${idx === 0 ? "is-active" : ""}`;
+      card.innerHTML = `
+        <div class="journey-node-wrap">
+          <span class="journey-stage-pill">${step.pill}</span>
+          <span class="journey-node-dot">${step.node}</span>
+        </div>
+        <div class="journey-photo">
+          <img src="${step.img}" alt="${step.title}" loading="lazy" />
+        </div>
+        <span class="journey-card-kicker">${step.kicker}</span>
+        <h3>${step.title}</h3>
+        <p>${step.desc}</p>
+      `;
+      card.addEventListener("click", () => scrollToJourneyStep(idx));
+      cocktailTrack.appendChild(card);
+
+      if (journeyBarsEl) {
+        const bar = document.createElement("span");
+        bar.className = `j-bar ${idx === 0 ? "is-active" : ""}`;
+        journeyBarsEl.appendChild(bar);
+      }
+    });
+  }
+
+  // Pinned horizontal journey reel
+  const cocktailPin = $("#cocktail-pin-outer");
+  const progressNum = $("#cocktail-progress-num");
+  let reelTop = 0;
+  let reelSpan = 1;
+  let maxTrackX = 0;
+  let currentTrackX = 0;
+  let lastJourneyIdx = -1;
+
+  function measureCocktailReel() {
+    if (!cocktailPin || !cocktailTrack) return;
+    maxTrackX = Math.max(0, cocktailTrack.scrollWidth - window.innerWidth + 120);
+    const desiredHeight = Math.round(window.innerHeight + Math.max(520, maxTrackX * 1.15));
+    cocktailPin.style.height = `${Math.max(window.innerHeight * 1.8, desiredHeight)}px`;
+    reelTop = cocktailPin.getBoundingClientRect().top + window.scrollY;
+    reelSpan = Math.max(1, cocktailPin.offsetHeight - window.innerHeight);
+  }
+  measureCocktailReel();
+  window.addEventListener("load", measureCocktailReel);
+  window.addEventListener("resize", measureCocktailReel);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => measureCocktailReel()).observe(document.body);
+  }
+
+  function scrollToJourneyStep(idx) {
+    measureCocktailReel();
+    const frac = journeySteps.length > 1 ? idx / (journeySteps.length - 1) : 0;
+    window.scrollTo({ top: reelTop + frac * reelSpan, behavior: "smooth" });
+  }
+
+  // Pointer drag horizontally to scrub the journey reel
+  const cocktailSticky = $(".cocktail-pin-sticky");
+  if (cocktailSticky && cocktailPin) {
+    let draggingReel = false;
+    let dragStartX = 0;
+    let dragStartScrollY = 0;
+    cocktailSticky.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".journey-card")) return;
+      draggingReel = true;
+      dragStartX = e.clientX;
+      dragStartScrollY = window.scrollY;
+      cocktailSticky.setPointerCapture(e.pointerId);
+    });
+    cocktailSticky.addEventListener("pointermove", (e) => {
+      if (!draggingReel) return;
+      const dx = e.clientX - dragStartX;
+      window.scrollTo({ top: dragStartScrollY - dx * 1.4, behavior: "instant" });
+    });
+    const endReelDrag = () => { draggingReel = false; };
+    cocktailSticky.addEventListener("pointerup", endReelDrag);
+    cocktailSticky.addEventListener("pointercancel", endReelDrag);
+  }
+
+  function animateCocktailReel() {
+    if (cocktailPin && cocktailTrack && journeySteps.length) {
+      reelTop = cocktailPin.getBoundingClientRect().top + window.scrollY;
+      const rawP = (window.scrollY - reelTop) / reelSpan;
+      const p = Math.max(0, Math.min(1, rawP));
+      const targetX = -p * maxTrackX;
+
+      if (Math.abs(targetX - currentTrackX) > 0.25) {
+        currentTrackX += (targetX - currentTrackX) * 0.14;
+        cocktailTrack.style.transform = `translate3d(${currentTrackX.toFixed(1)}px, 0, 0)`;
+      }
+
+      // Draw golden wave curve smoothly with scroll progress
+      if (waveProgressPath && waveTotalLen > 0) {
+        waveProgressPath.style.strokeDashoffset = `${(waveTotalLen * (1 - p)).toFixed(1)}`;
+      }
+
+      const activeIdx = Math.min(journeySteps.length - 1, Math.max(0, Math.round(p * (journeySteps.length - 1))));
+      if (activeIdx !== lastJourneyIdx) {
+        lastJourneyIdx = activeIdx;
+        $$(".journey-card", cocktailTrack).forEach((card, i) => {
+          card.classList.toggle("is-active", i === activeIdx);
+          card.classList.toggle("is-done", i < activeIdx);
+        });
+        if (journeyBarsEl) {
+          $$(".j-bar", journeyBarsEl).forEach((bar, i) => {
+            bar.classList.toggle("is-active", i === activeIdx);
+            bar.classList.toggle("is-done", i < activeIdx);
+          });
+        }
+        if (progressNum) progressNum.textContent = journeySteps[activeIdx].node;
+      }
+    }
+    requestAnimationFrame(animateCocktailReel);
+  }
+  requestAnimationFrame(animateCocktailReel);
+
+  // Jelly Ribbon subtle sway
+  const jellyBg = $("#jelly-ribbon-bg");
+  const jellyPath = $("#jelly-ribbon-path");
+  let jellyPhase = 0;
+  function animateJelly() {
+    if (jellyBg && jellyPath) {
+      jellyPhase += 0.03;
+      const y1 = 55 + Math.sin(jellyPhase) * 10;
+      const y2 = 65 + Math.cos(jellyPhase * 0.8) * 10;
+      jellyBg.setAttribute("d", `M-20,60 Q360,${y1} 720,60 T1460,${y2}`);
+      jellyPath.setAttribute("d", `M-20,66 Q360,${y1 + 6} 720,66 T1460,${y2 + 6}`);
+    }
+    requestAnimationFrame(animateJelly);
+  }
+  requestAnimationFrame(animateJelly);
+
+  // ---------- 6. OFFERS SLIDER ----------
+  let offerIdx = 0;
+  const offerCardEl = $("#offer-card");
+  const offerDotsEl = $("#offer-dots");
+
+  function renderOffer() {
+    if (!offerCardEl || !offerDotsEl) return;
+    const o = DATA.offers[offerIdx];
+    offerCardEl.innerHTML = `
+      <div>
+        <span class="offer-kicker">${o.kicker}</span>
+        <h3 class="offer-title">${o.title}</h3>
+        <div class="offer-sub">${o.sub}</div>
+        <div class="offer-pill">${o.pill}</div>
+        <div class="offer-actions">
+          <a href="#booking" class="btn-cta-gold">${o.cta}</a>
+          <span style="font-family:var(--font-script);font-size:20px;">${o.note}</span>
+        </div>
+      </div>
+      <div class="offer-visual">
+        <img src="${o.img}" alt="${o.title}" loading="lazy" />
+        <div class="offer-seal">
+          <small>${o.badgeTop}</small>
+          <strong>${o.badgeMain}</strong>
+        </div>
+      </div>
+    `;
+    offerDotsEl.innerHTML = "";
+    DATA.offers.forEach((_, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = `offer-dot ${i === offerIdx ? "is-active" : ""}`;
+      dot.setAttribute("aria-label", `Offer ${i + 1}`);
+      dot.addEventListener("click", () => {
+        offerIdx = i;
+        renderOffer();
+      });
+      offerDotsEl.appendChild(dot);
+    });
+  }
+  $("#offer-prev")?.addEventListener("click", () => {
+    offerIdx = (offerIdx - 1 + DATA.offers.length) % DATA.offers.length;
+    renderOffer();
+  });
+  $("#offer-next")?.addEventListener("click", () => {
+    offerIdx = (offerIdx + 1) % DATA.offers.length;
+    renderOffer();
+  });
+  renderOffer();
+
+  // ---------- 7. THE MENU BOOK (SCROLL-DRIVEN 3D PAGE TURNS) ----------
+  const bookEl = $("#book-3d");
+  const chipsEl = $("#chapter-chips");
+  const menuPinOuter = $("#menu-pin-outer");
+  const chapters = DATA.menuChapters;
+  const leaves = [];
+
+  if (bookEl && chipsEl) {
+    // Each leaf turns to reveal the next chapter
+    for (let i = 0; i < chapters.length - 1; i++) {
+      const leftCh = chapters[i];
+      const rightCh = chapters[i + 1];
+      const leaf = document.createElement("div");
+      leaf.className = "book-leaf";
+      leaf.style.zIndex = String(chapters.length - i);
+
+      // Front face (right page before turn)
+      const front = document.createElement("div");
+      if (i === 0) {
+        front.className = "book-face cover-front";
+        front.innerHTML = `
+          <div class="cover-crest">${DATA.brand.shortName}</div>
+          <h3>${leftCh.title}</h3>
+          <p>${leftCh.subtitle}</p>
+        `;
+      } else {
+        front.className = "book-face";
+        front.innerHTML = renderRightMenuPage(leftCh);
+      }
+
+      // Back face (left page after turn, shows photo for rightCh)
+      const back = document.createElement("div");
+      back.className = "book-face back";
+      back.innerHTML = `
+        <div class="page-photo-box">
+          <img src="${rightCh.photo}" alt="${rightCh.title}" loading="lazy" />
+        </div>
+        <div class="page-left-zh">${rightCh.zh}</div>
+        <h3 class="page-left-title">${rightCh.title}</h3>
+        <p class="page-left-sub">${rightCh.tagline}</p>
+      `;
+
+      leaf.appendChild(front);
+      leaf.appendChild(back);
+      bookEl.appendChild(leaf);
+      leaves.push(leaf);
+    }
+
+    // Final backplate right page for the last chapter
+    const lastPage = document.createElement("div");
+    lastPage.className = "book-leaf";
+    lastPage.style.zIndex = "0";
+    lastPage.innerHTML = `<div class="book-face">${renderRightMenuPage(chapters[chapters.length - 1])}</div>`;
+    bookEl.appendChild(lastPage);
+
+    chapters.forEach((ch, idx) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `chapter-chip ${idx === 0 ? "is-active" : ""}`;
+      chip.textContent = ch.chip;
+      chip.addEventListener("click", () => scrollToChapter(idx));
+      chipsEl.appendChild(chip);
+    });
+  }
+
+  function renderRightMenuPage(ch) {
+    return `
+      <div class="page-right-head">
+        <span class="zh-stamp">${ch.zh}</span>
+        <div>
+          <small style="font-size:10px;font-weight:800;letter-spacing:0.14em;color:var(--muted);">${ch.chapterNum}</small>
+          <h4>${ch.title}</h4>
+        </div>
+      </div>
+      ${(ch.items || [])
+        .map(
+          (item) => `
+        <div class="menu-item-row">
+          <div class="menu-item-top">
+            <span class="${item.veg ? "dot-veg" : "dot-nonveg"}"></span>
+            <span class="menu-item-name">${item.name}</span>
+            <span class="menu-leader"></span>
+            <span class="menu-item-price">${item.price}</span>
+          </div>
+          <div class="menu-item-desc">${item.desc}</div>
+        </div>
+      `
+        )
+        .join("")}
+    `;
+  }
+
+  let bookTop = 0;
+  let bookSpan = 1;
+  let bookProgress = 0;
+
+  function measureBook() {
+    if (!menuPinOuter) return;
+    bookTop = menuPinOuter.offsetTop;
+    bookSpan = Math.max(1, menuPinOuter.offsetHeight - window.innerHeight);
+  }
+  measureBook();
+  window.addEventListener("resize", measureBook);
+
+  function scrollToChapter(idx) {
+    measureBook();
+    const frac = idx / Math.max(1, leaves.length);
+    window.scrollTo({ top: bookTop + frac * bookSpan, behavior: "smooth" });
+  }
+
+  $("#book-prev")?.addEventListener("click", () => {
+    const cur = Math.round(bookProgress);
+    scrollToChapter(Math.max(0, cur - 1));
+  });
+  $("#book-next")?.addEventListener("click", () => {
+    const cur = Math.round(bookProgress);
+    scrollToChapter(Math.min(leaves.length, cur + 1));
+  });
+
+  function animateBook() {
+    if (menuPinOuter && leaves.length) {
+      const p = Math.max(0, Math.min(1, (window.scrollY - bookTop) / bookSpan)) * leaves.length;
+      if (Math.abs(p - bookProgress) > 0.002) {
+        bookProgress += (p - bookProgress) * 0.14;
+        leaves.forEach((leaf, i) => {
+          const rawT = Math.max(0, Math.min(1, (bookProgress - i) / 0.85));
+          const t = rawT < 0.01 ? 0 : rawT > 0.99 ? 1 : rawT;
+          if (t === 0 || t === 1) {
+            // Flat pages use zero Z-depth for pixel-sharp text
+            leaf.style.transform = `rotateY(${-180 * t}deg)`;
+            leaf.style.zIndex = t === 1 ? String(i + 1) : String(leaves.length - i);
+          } else {
+            const lift = Math.sin(Math.PI * t) * 18;
+            leaf.style.transform = `translateZ(${lift.toFixed(1)}px) rotateY(${(-180 * t).toFixed(2)}deg)`;
+            leaf.style.zIndex = String(leaves.length + 5);
+          }
+        });
+
+        const activeChip = Math.min(chapters.length - 1, Math.round(bookProgress));
+        $$(".chapter-chip").forEach((c, idx) => c.classList.toggle("is-active", idx === activeChip));
+      }
+    }
+    requestAnimationFrame(animateBook);
+  }
+  requestAnimationFrame(animateBook);
+
+  // ---------- 8. FIRE & STEAM WIPE ----------
+  const wipeFrame = $("#wipe-frame");
+  const wipeFire = $("#wipe-fire-layer");
+  const wipeDivider = $("#wipe-divider");
+  let wipePct = 36;
+  let wipeTouched = false;
+  let wipePhase = 0;
+
+  function setWipe(pct) {
+    wipePct = Math.max(6, Math.min(94, pct));
+    if (wipeFire) wipeFire.style.clipPath = `inset(0 ${100 - wipePct}% 0 0)`;
+    if (wipeDivider) {
+      wipeDivider.style.left = `${wipePct}%`;
+      wipeDivider.setAttribute("aria-valuenow", String(Math.round(wipePct)));
+    }
+  }
+
+  function autoSweepWipe() {
+    if (!wipeTouched) {
+      wipePhase += 0.018;
+      setWipe(40 + Math.sin(wipePhase) * 20);
+      requestAnimationFrame(autoSweepWipe);
+    }
+  }
+  requestAnimationFrame(autoSweepWipe);
+
+  if (wipeFrame && wipeDivider) {
+    let draggingWipe = false;
+    wipeDivider.addEventListener("pointerdown", (e) => {
+      wipeTouched = true;
+      draggingWipe = true;
+      wipeDivider.setPointerCapture(e.pointerId);
+    });
+    wipeFrame.addEventListener("pointermove", (e) => {
+      if (!draggingWipe) return;
+      const rect = wipeFrame.getBoundingClientRect();
+      setWipe(((e.clientX - rect.left) / rect.width) * 100);
+    });
+    window.addEventListener("pointerup", () => {
+      draggingWipe = false;
+    });
+    wipeDivider.addEventListener("keydown", (e) => {
+      wipeTouched = true;
+      if (e.key === "ArrowLeft") setWipe(wipePct - 5);
+      if (e.key === "ArrowRight") setWipe(wipePct + 5);
+    });
+  }
+
+  // ---------- 9. EVERY NIGHT HAS A MOOD ----------
+  const nightsTrack = $("#nights-track");
+  const nightsMarquee = $("#nights-marquee-wrap");
+  if (nightsTrack && nightsMarquee) {
+    const doubled = [...DATA.barNights, ...DATA.barNights];
+    doubled.forEach((n) => {
+      const card = document.createElement("article");
+      card.className = "night-card";
+      card.innerHTML = `
+        <div class="night-photo" style="background:${n.bg}">
+          <img src="${n.img}" alt="${n.title}" loading="lazy" />
+          <span class="night-pill">${n.pill}</span>
+        </div>
+        <div class="night-bar">
+          <h3>${n.title}</h3>
+          <span class="night-arrow" aria-hidden="true">↗</span>
+        </div>
+        <div class="night-details">
+          <div class="night-when-row"><span>When</span><strong>${n.when}</strong></div>
+          <p style="margin:0;color:var(--muted);line-height:1.45;">${n.desc}</p>
+        </div>
+      `;
+      card.addEventListener("click", () => {
+        const wasOpen = card.classList.contains("is-open");
+        $$(".night-card", nightsTrack).forEach((c) => c.classList.remove("is-open"));
+        if (!wasOpen) {
+          card.classList.add("is-open");
+          nightsMarquee.classList.add("is-paused");
+        } else {
+          nightsMarquee.classList.remove("is-paused");
+        }
+      });
+      nightsTrack.appendChild(card);
+    });
+
+    nightsMarquee.addEventListener("mouseenter", () => nightsMarquee.classList.add("is-paused"));
+    nightsMarquee.addEventListener("mouseleave", () => {
+      if (!$(".night-card.is-open", nightsTrack)) {
+        nightsMarquee.classList.remove("is-paused");
+      }
+    });
+  }
+
+  // ---------- 10. BOOKING CARD & 3D VENUE MODAL ----------
+  const dateChipsEl = $("#date-chips");
+  const timeChipsEl = $("#time-chips");
+  const zoneChipsEl = $("#zone-chips");
+  const bookingState = {
+    dateLabel: "",
+    time: "19:30",
+    zoneId: DATA.seatZones[3].id,
+    guests: 2,
+    hasPreorder: false,
+  };
+
+  if (dateChipsEl) {
+    const today = new Date();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const dayHours = DATA.hours[d.getDay()];
+      const label = i === 0 ? "Today" : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric" });
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "book-chip";
+      btn.textContent = dayHours ? label : `${label} (Closed)`;
+      btn.disabled = !dayHours;
+      if (dayHours && !bookingState.dateLabel) {
+        bookingState.dateLabel = label;
+        btn.classList.add("is-active");
+      }
+      btn.addEventListener("click", () => {
+        bookingState.dateLabel = label;
+        $$(".book-chip", dateChipsEl).forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        updateLiveBookingTicket();
+      });
+      dateChipsEl.appendChild(btn);
+    }
+  }
+
+  if (timeChipsEl) {
+    ["18:00", "19:30", "20:30", "21:30", "22:15"].forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `book-chip ${t === bookingState.time ? "is-active" : ""}`;
+      btn.textContent = t;
+      btn.addEventListener("click", () => {
+        bookingState.time = t;
+        $$(".book-chip", timeChipsEl).forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        updateLiveBookingTicket();
+      });
+      timeChipsEl.appendChild(btn);
+    });
+  }
+
+  function renderZoneChips() {
+    if (!zoneChipsEl) return;
+    zoneChipsEl.innerHTML = "";
+    DATA.seatZones.forEach((z) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `zone-chip ${z.id === bookingState.zoneId ? "is-active" : ""}`;
+      btn.innerHTML = `
+        <img src="${z.img}" alt="${z.label}" loading="lazy" />
+        <div><strong>${z.label}</strong><small>${z.sub}</small></div>
+      `;
+      btn.addEventListener("click", () => selectZone(z.id));
+      zoneChipsEl.appendChild(btn);
+    });
+  }
+
+  function selectZone(zoneId) {
+    bookingState.zoneId = zoneId;
+    renderZoneChips();
+    const zone = DATA.seatZones.find((z) => z.id === zoneId) || DATA.seatZones[0];
+    $("#booking-zone-img").src = zone.img;
+    $("#booking-zone-label").textContent = zone.label.toUpperCase();
+    $("#booking-zone-sub").textContent = zone.sub;
+    updateLiveBookingTicket();
+  }
+  renderZoneChips();
+  selectZone(bookingState.zoneId);
+
+  $("#guests-minus")?.addEventListener("click", () => {
+    bookingState.guests = Math.max(1, bookingState.guests - 1);
+    $("#guests-count").textContent = String(bookingState.guests);
+    updateLiveBookingTicket();
+  });
+  $("#guests-plus")?.addEventListener("click", () => {
+    bookingState.guests = Math.min(20, bookingState.guests + 1);
+    $("#guests-count").textContent = String(bookingState.guests);
+    updateLiveBookingTicket();
+  });
+
+  function attachPreorderToBooking() {
+    const { total, count, lines } = getOrderSummary();
+    bookingState.hasPreorder = count > 0;
+    const banner = $("#preorder-banner");
+    const line = $("#ticket-preorder-line");
+    if (count > 0) {
+      const names = lines.map((l) => `${l.qty}× ${l.dish.name}`).join(", ");
+      $("#preorder-summary-text").textContent = ` · ${DATA.brand.currency}${total.toLocaleString("en-IN")} (${count} items)`;
+      banner.hidden = false;
+      line.textContent = `Pre-order · ${DATA.brand.currency}${total.toLocaleString("en-IN")} · ${names}`;
+      line.hidden = false;
+    } else {
+      banner.hidden = true;
+      line.hidden = true;
+    }
+  }
+  $("#clear-preorder-btn")?.addEventListener("click", () => {
+    bookingState.hasPreorder = false;
+    $("#preorder-banner").hidden = true;
+    $("#ticket-preorder-line").hidden = true;
+  });
+
+  function updateLiveBookingTicket() {
+    const zone = DATA.seatZones.find((z) => z.id === bookingState.zoneId);
+    $("#ticket-date").textContent = bookingState.dateLabel || "—";
+    $("#ticket-time").textContent = bookingState.time;
+    $("#ticket-guests").textContent = `${bookingState.guests} ${bookingState.guests === 1 ? "Guest" : "Guests"}`;
+    $("#ticket-zone").textContent = zone ? zone.label : "—";
+  }
+  updateLiveBookingTicket();
+
+  $("#booking-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#guest-name").value.trim();
+    const phone = $("#guest-phone").value.trim();
+    const err = $("#booking-error");
+    if (!name || phone.length < 7) {
+      err.textContent = "Please enter your name and a valid phone number.";
+      return;
+    }
+    err.textContent = "";
+
+    const finalizeOrder = (user) => {
+      const ref = `#MK-${Math.floor(1000 + Math.random() * 9000)}`;
+      const { total, lines } = getOrderSummary();
+      const zone = DATA.seatZones.find((z) => z.id === bookingState.zoneId);
+      const orderRecord = {
+        ref,
+        createdAt: new Date().toISOString(),
+        customerName: name || user.displayName,
+        email: user.email || "",
+        uid: user.uid || "",
+        phone,
+        date: bookingState.dateLabel || "Today",
+        time: bookingState.time,
+        servings: bookingState.guests,
+        fulfilment: zone ? zone.label : "Express Delivery",
+        items: lines.map((l) => ({ name: l.dish.name, qty: l.qty, price: l.dish.price })),
+        total,
+        status: "Pending",
+      };
+      if (window.MK_STORE?.addOrder) {
+        window.MK_STORE.addOrder(orderRecord);
+      }
+      $("#booking-stamp").hidden = false;
+      $("#booking-stamp").textContent = "CONFIRMED";
+      $("#ticket-ref").textContent = ref;
+      err.style.color = "#4ade80";
+      err.textContent = `Order ${ref} confirmed for ${user.email || name}!`;
+    };
+
+    if (window.MK_AUTH && typeof window.MK_AUTH.requireGoogleLogin === "function") {
+      window.MK_AUTH.requireGoogleLogin(finalizeOrder);
+    } else {
+      finalizeOrder({ displayName: name, email: "" });
+    }
+  });
+
+  // 3D Venue Modal
+  const venueModal = $("#venue-3d-modal");
+  const openVenueModal = () => (venueModal.hidden = false);
+  const closeVenueModal = () => (venueModal.hidden = true);
+  $("#open-3d-btn")?.addEventListener("click", openVenueModal);
+  $("#explore-venue-btn")?.addEventListener("click", openVenueModal);
+  $("#booking-3d-btn")?.addEventListener("click", openVenueModal);
+  $("#venue-modal-close")?.addEventListener("click", closeVenueModal);
+  $("#venue-close-x")?.addEventListener("click", closeVenueModal);
+  $$(".fp-zone").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectZone(btn.dataset.zone);
+      closeVenueModal();
+      $("#booking")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  // ---------- 11. BOTTOM STICKY TICKER ----------
+  const tickerTrack = $("#bottom-ticker-track");
+  if (tickerTrack) {
+    const items = [...DATA.tickerItems, ...DATA.tickerItems];
+    tickerTrack.innerHTML = items
+      .map((t) => `<span>${t}</span><span class="ticker-star" aria-hidden="true">✦</span>`)
+      .join("");
+  }
+})();
+
+// ---------- SPLASH PRELOADER & CHOOSE BY CRAVING ----------
+(() => {
+  const splash = document.getElementById("splash-loader");
+  if (splash) {
+    setTimeout(() => {
+      splash.classList.add("is-leaving");
+      setTimeout(() => splash.classList.add("is-gone"), 900);
+    }, 950);
+  }
+
+  const cravingWrap = document.getElementById("craving-items");
+  if (!cravingWrap) return;
+
+  const cravings = [
+    { label: "Sabzis", img: "assets/images/veg-shahi-paneer.jpg", cat: "sabzis" },
+    { label: "Dal", img: "assets/images/veg-dal-makhani.jpg", cat: "dal" },
+    { label: "Parathas", img: "assets/images/veg-aloo-paratha.jpg", cat: "parathas" },
+    { label: "Breads", img: "assets/images/veg-roti.jpg", cat: "breads" },
+    { label: "Rice", img: "assets/images/veg-biryani.jpg", cat: "rice" },
+    { label: "Breakfast", img: "assets/images/veg-chole-bhature.jpg", cat: "breakfast" },
+    { label: "Snacks", img: "assets/images/veg-pav-bhaji.jpg", cat: "snacks" },
+    { label: "Sweets", img: "assets/images/veg-gulab-jamun.jpg", cat: "sweets" },
+    { label: "Combos", img: "assets/images/veg-thali.jpg", cat: "combos" },
+    { label: "Menu Book", img: "assets/images/veg-paneer-butter.jpg", href: "#menu" },
+  ];
+
+  cravings.forEach((c) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "craving-btn";
+    btn.innerHTML = `<img src="${c.img}" alt="${c.label}" loading="lazy" /><span>${c.label}</span>`;
+    btn.addEventListener("click", () => {
+      if (c.href) {
+        document.querySelector(c.href)?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const tabs = document.querySelectorAll("#table-tabs .cat-tab");
+      const labels = {
+        sabzis: "SABZIS",
+        dal: "DAL & LEGUMES",
+        parathas: "PARATHAS",
+        breads: "ROTI & BREADS",
+        rice: "RICE",
+        breakfast: "BREAKFAST",
+        snacks: "SNACKS",
+        sweets: "SWEETS",
+        combos: "MEAL COMBOS",
+      };
+      tabs.forEach((t) => {
+        if (t.textContent.trim() === labels[c.cat]) t.click();
+      });
+      document.getElementById("set-table")?.scrollIntoView({ behavior: "smooth" });
+    });
+    cravingWrap.appendChild(btn);
+  });
+})();
+
+// ---------- VIDEO-37391: SCROLL REVEALS, SPLASH SPARKS & COMBO BOOKING ----------
+(() => {
+  // Floating sparks in splash loader
+  const splash = document.getElementById("splash-loader");
+  if (splash) {
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement("span");
+      sp.className = "splash-spark";
+      sp.style.left = `${44 + Math.random() * 12}%`;
+      sp.style.setProperty("--sx", `${(Math.random() - 0.5) * 90}px`);
+      sp.style.animationDelay = `${Math.random() * 1.4}s`;
+      splash.appendChild(sp);
+    }
+  }
+
+  // Add "Add to my booking →" quick buttons to combo cards
+  document.querySelectorAll(".combo-card .combo-body").forEach((body) => {
+    if (body.querySelector(".combo-add-btn")) return;
+    const title = body.querySelector("h3")?.textContent || "Combo";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "combo-add-btn";
+    btn.textContent = "Add to my order →";
+    btn.addEventListener("click", () => {
+      const banner = document.getElementById("preorder-banner");
+      const summary = document.getElementById("preorder-summary-text");
+      const line = document.getElementById("ticket-preorder-line");
+      if (banner && summary) {
+        summary.textContent = ` · ${title}`;
+        banner.hidden = false;
+      }
+      if (line) {
+        line.textContent = `Combo selected · ${title}`;
+        line.hidden = false;
+      }
+      document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+    });
+    body.appendChild(btn);
+  });
+
+  // Footer 3D link opens floorplan modal
+  document.getElementById("footer-3d-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const modal = document.getElementById("venue-3d-modal");
+    if (modal) modal.hidden = false;
+  });
+
+  // Smooth scroll-reveal observer across sections
+  const targets = document.querySelectorAll(
+    ".combo-card, .dining-section .section-header-center, .offer-card-wrap, .nights-card, .booking-card, .reveal"
+  );
+  targets.forEach((el) => el.classList.add("reveal"));
+
+  const revObs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revObs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+  targets.forEach((el) => revObs.observe(el));
+})();
+
+// ---------- META SPEC ANIMATIONS: COUNTER, FLY-TO-TABLE, AUTO-CYCLE, MAGNETIC ----------
+(() => {
+  // 1. Preloader 0 -> 100 counter
+  const counterEl = document.getElementById("splash-counter");
+  if (counterEl) {
+    let pct = 0;
+    const step = setInterval(() => {
+      pct = Math.min(100, pct + Math.floor(6 + Math.random() * 12));
+      counterEl.textContent = `${pct}%`;
+      if (pct >= 100) clearInterval(step);
+    }, 65);
+  }
+
+  // 2. Flying-to-table dish clone animation on every "+" click
+  document.addEventListener("click", (e) => {
+    const plusBtn = e.target.closest(".btn-plus");
+    if (!plusBtn) return;
+    const row = plusBtn.closest(".picker-item");
+    const srcImg = row?.querySelector(".picker-thumb");
+    const tableEl = document.getElementById("custom-table-surface");
+    if (!srcImg || !tableEl) return;
+
+    const start = srcImg.getBoundingClientRect();
+    const end = tableEl.getBoundingClientRect();
+    const clone = document.createElement("img");
+    clone.src = srcImg.src;
+    clone.className = "fly-dish-clone";
+    clone.style.left = `${start.left}px`;
+    clone.style.top = `${start.top}px`;
+    clone.style.transform = "translate3d(0,0,0) scale(1)";
+    document.body.appendChild(clone);
+
+    const dx = end.left + end.width / 2 - (start.left + start.width / 2);
+    const dy = end.top + end.height / 2 - (start.top + start.height / 2);
+
+    requestAnimationFrame(() => {
+      clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.25) rotate(16deg)`;
+      clone.style.opacity = "0.18";
+    });
+    setTimeout(() => clone.remove(), 680);
+
+    // Subtle rotation bump on the wooden table
+    tableEl.style.transition = "transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)";
+    const angle = (Math.random() - 0.5) * 8;
+    tableEl.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+    setTimeout(() => (tableEl.style.transform = "rotate(0deg)"), 380);
+  });
+
+  // 3. Added feedback on Hero "ADD TO YOUR TABLE" button
+  const detailAddBtn = document.getElementById("detail-add-btn");
+  if (detailAddBtn) {
+    detailAddBtn.addEventListener("click", () => {
+      detailAddBtn.classList.add("is-added");
+      detailAddBtn.textContent = "ADDED TO YOUR TABLE ✓";
+      setTimeout(() => detailAddBtn.classList.remove("is-added"), 950);
+    });
+  }
+
+  // 4. Counting animation helper for #ticket-total
+  const totalEl = document.getElementById("ticket-total");
+  if (totalEl) {
+    let lastVal = parseInt(totalEl.textContent.replace(/[^\d]/g, ""), 10) || 0;
+    let isCounting = false;
+    const obs = new MutationObserver(() => {
+      if (isCounting) return;
+      const target = parseInt(totalEl.textContent.replace(/[^\d]/g, ""), 10) || 0;
+      if (target === lastVal) return;
+      const from = lastVal;
+      lastVal = target;
+      const startTime = performance.now();
+      const duration = 360;
+      isCounting = true;
+      const tick = (now) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = Math.round(from + (target - from) * eased);
+        totalEl.textContent = `₹${cur.toLocaleString("en-IN")}`;
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          isCounting = false;
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+    obs.observe(totalEl, { childList: true });
+  }
+
+  // 5. Gentle auto-rotate on Hero table (pauses while hovering or viewing detail)
+  const heroWrap = document.getElementById("hero");
+  let heroPaused = false;
+  if (heroWrap) {
+    heroWrap.addEventListener("mouseenter", () => (heroPaused = true));
+    heroWrap.addEventListener("mouseleave", () => (heroPaused = false));
+  }
+  setInterval(() => {
+    const detail = document.getElementById("hero-dish-detail");
+    if (heroPaused || (detail && !detail.hidden) || document.hidden) return;
+    document.getElementById("hero-next")?.click();
+  }, 5200);
+
+  // 6. Auto-cycle Dining Strips on desktop (pauses on hover)
+  const stripsWrap = document.getElementById("dining-strips");
+  let stripsPaused = false;
+  if (stripsWrap) {
+    stripsWrap.addEventListener("mouseenter", () => (stripsPaused = true));
+    stripsWrap.addEventListener("mouseleave", () => (stripsPaused = false));
+    setInterval(() => {
+      if (stripsPaused || window.innerWidth <= 768 || document.hidden) return;
+      const strips = Array.from(stripsWrap.querySelectorAll(".dining-strip"));
+      if (!strips.length) return;
+      const curIdx = strips.findIndex((s) => s.classList.contains("is-open"));
+      const next = (curIdx + 1) % strips.length;
+      strips.forEach((s, i) => s.classList.toggle("is-open", i === next));
+    }, 3400);
+  }
+
+  // 7. Magnetic pull hover effect on gold CTA buttons (desktop only)
+  if (window.matchMedia("(pointer: fine)").matches) {
+    document.querySelectorAll(".btn-cta-gold").forEach((btn) => {
+      btn.addEventListener("mousemove", (e) => {
+        const r = btn.getBoundingClientRect();
+        const x = (e.clientX - (r.left + r.width / 2)) * 0.16;
+        const y = (e.clientY - (r.top + r.height / 2)) * 0.22;
+        btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      });
+      btn.addEventListener("mouseleave", () => {
+        btn.style.transform = "";
+      });
+    });
+  }
+})();
