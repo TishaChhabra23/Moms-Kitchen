@@ -47,17 +47,25 @@ function fromFirestoreValue(val) {
   return undefined;
 }
 
-// Fetch live menu config published from Admin Studio (Firestore config/site, public read)
+// Fetch live menu config published from Admin Studio (30s in-memory cache for fast replies)
+let cachedMenu = null;
+let cachedMenuAt = 0;
 async function loadLiveMenu() {
+  if (cachedMenu && Date.now() - cachedMenuAt < 30000) return cachedMenu;
   try {
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/config/site`;
     const resp = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!resp.ok) return null;
+    if (!resp.ok) return cachedMenu;
     const doc = await resp.json();
     const rawData = doc?.fields?.data;
-    return rawData ? fromFirestoreValue(rawData) : null;
+    const parsed = rawData ? fromFirestoreValue(rawData) : null;
+    if (parsed) {
+      cachedMenu = parsed;
+      cachedMenuAt = Date.now();
+    }
+    return parsed || cachedMenu;
   } catch {
-    return null;
+    return cachedMenu;
   }
 }
 
@@ -106,7 +114,7 @@ async function sendWhatsAppMessage(to, payload) {
   });
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
-    console.error("WhatsApp Graph API error:", resp.status, errText);
+    console.error("WhatsApp Graph API error:", resp.status, "to:", to, errText);
     return { ok: false, status: resp.status };
   }
   return { ok: true };
