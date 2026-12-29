@@ -4015,3 +4015,186 @@ body::after {
 .btn-fav.is-fav {
   color: var(--crimson);
 }
+
+/* ---------- COD + UPI QR CHECKOUT ---------- */
+.pay-chip-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pay-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.18);
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.pay-chip strong {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.pay-chip small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.pay-chip.is-active {
+  border-color: #ffb800;
+  background: rgba(255, 184, 0, 0.16);
+}
+
+.pay-chip.is-active strong {
+  color: #ffb800;
+}
+
+.pay-chip:hover {
+  border-color: rgba(255, 184, 0, 0.7);
+}
+
+.upi-panel {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(24, 6, 8, 0.55);
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  align-items: center;
+}
+
+.upi-panel[hidden] {
+  display: none;
+}
+
+.upi-qr-box {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 8px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.upi-qr-box img {
+  display: block;
+  width: 152px;
+  height: 152px;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+
+.upi-qr-box small {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #5c0e14;
+}
+
+.upi-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.upi-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #ffb800;
+}
+
+.upi-id-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upi-id-row code {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.upi-copy-btn {
+  border: 1px solid rgba(255, 184, 0, 0.6);
+  background: transparent;
+  color: #ffb800;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.upi-copy-btn:hover {
+  background: #ffb800;
+  color: #1e1512;
+}
+
+.upi-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.upi-app-link {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffb800;
+  text-decoration: underline;
+}
+
+#upi-ref-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.95);
+  color: #1e1512;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+#upi-ref-input:focus {
+  outline: 2px solid #ffb800;
+  border-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .pay-chip-row {
+    grid-template-columns: 1fr;
+  }
+  .upi-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .upi-details {
+    align-items: center;
+    width: 100%;
+  }
+  .upi-app-link {
+    align-self: center;
+  }
+}

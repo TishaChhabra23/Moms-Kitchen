@@ -1256,11 +1256,89 @@
       banner.hidden = true;
       line.hidden = true;
     }
+    updateUpiQr();
   }
   $("#clear-preorder-btn")?.addEventListener("click", () => {
     bookingState.hasPreorder = false;
     $("#preorder-banner").hidden = true;
     $("#ticket-preorder-line").hidden = true;
+  });
+
+  // Payment method state (COD | UPI)
+  const payCfg = Object.assign(
+    { codEnabled: true, upiEnabled: true, upiId: "momskitchen@upi", payeeName: "Mom's Kitchen", note: "Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment." },
+    DATA.payment || {}
+  );
+  let selectedPayment = payCfg.codEnabled !== false ? "COD" : "UPI";
+  const upiPanel = $("#upi-payment-panel");
+  const upiQrImg = $("#upi-qr-img");
+  const upiQrAmt = $("#upi-qr-amount");
+  const upiIdDisp = $("#upi-id-display");
+  const upiNoteEl = $("#upi-note-text");
+  const upiAppLink = $("#upi-open-app-link");
+  const upiRefInput = $("#upi-ref-input");
+  const upiCopyBtn = $("#upi-copy-btn");
+
+  if (upiIdDisp) upiIdDisp.textContent = payCfg.upiId;
+  if (upiNoteEl && payCfg.note) upiNoteEl.textContent = payCfg.note;
+
+  // Hide disabled payment chips
+  $$("#payment-chips .pay-chip").forEach((chip) => {
+    if (chip.dataset.pay === "COD" && payCfg.codEnabled === false) chip.hidden = true;
+    if (chip.dataset.pay === "UPI" && payCfg.upiEnabled === false) chip.hidden = true;
+  });
+  if (payCfg.codEnabled === false && payCfg.upiEnabled === false) {
+    const grp = $("#payment-method-group");
+    if (grp) grp.hidden = true;
+  }
+
+  function buildUpiUrl(amount) {
+    const amtStr = Number(amount || 0) > 0 ? Number(amount).toFixed(2) : "";
+    const params = new URLSearchParams({
+      pa: payCfg.upiId || "momskitchen@upi",
+      pn: payCfg.payeeName || DATA.brand?.name || "Mom's Kitchen",
+      cu: "INR",
+      tn: "Moms Kitchen Order",
+    });
+    if (amtStr) params.set("am", amtStr);
+    return `upi://pay?${params.toString()}`;
+  }
+
+  function updateUpiQr() {
+    if (!upiPanel) return;
+    const { total } = getOrderSummary();
+    const upiUrl = buildUpiUrl(total);
+    if (upiQrAmt) upiQrAmt.textContent = `${DATA.brand?.currency || "₹"}${Number(total || 0).toLocaleString("en-IN")}`;
+    if (upiAppLink) upiAppLink.href = upiUrl;
+    if (upiQrImg && selectedPayment === "UPI") {
+      upiQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(upiUrl)}`;
+    }
+  }
+
+  function setPaymentMethod(method) {
+    selectedPayment = method;
+    $$("#payment-chips .pay-chip").forEach((chip) => {
+      const active = chip.dataset.pay === method;
+      chip.classList.toggle("is-active", active);
+      chip.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    if (upiPanel) upiPanel.hidden = method !== "UPI";
+    if (method === "UPI") updateUpiQr();
+    updateLiveBookingTicket();
+  }
+
+  $$("#payment-chips .pay-chip").forEach((chip) => {
+    chip.addEventListener("click", () => setPaymentMethod(chip.dataset.pay));
+  });
+
+  upiCopyBtn?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(payCfg.upiId);
+      upiCopyBtn.textContent = "Copied ✓";
+    } catch {
+      upiCopyBtn.textContent = payCfg.upiId;
+    }
+    setTimeout(() => (upiCopyBtn.textContent = "Copy"), 1600);
   });
 
   function updateLiveBookingTicket() {
@@ -1269,13 +1347,17 @@
     $("#ticket-time").textContent = bookingState.time;
     $("#ticket-guests").textContent = `${bookingState.guests} ${bookingState.guests === 1 ? "Guest" : "Guests"}`;
     $("#ticket-zone").textContent = zone ? zone.label : "—";
+    const payEl = $("#ticket-payment");
+    if (payEl) payEl.textContent = selectedPayment === "UPI" ? "UPI QR Pay" : "Cash on Delivery";
   }
+  setPaymentMethod(selectedPayment);
   updateLiveBookingTicket();
 
   $("#booking-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("#guest-name").value.trim();
     const phone = $("#guest-phone").value.trim();
+    const upiRef = (upiRefInput?.value || "").trim();
     const err = $("#booking-error");
     const { total, count, lines } = getOrderSummary();
 
@@ -1287,6 +1369,12 @@
     if (!name || phone.length < 7) {
       err.style.color = "#ff6b6b";
       err.textContent = "Please enter your name and a valid phone number.";
+      return;
+    }
+    if (selectedPayment === "UPI" && upiRef.length < 6) {
+      err.style.color = "#ff6b6b";
+      err.textContent = "Please enter your UPI Transaction ID / UTR (at least 6 characters) after paying.";
+      upiRefInput?.focus();
       return;
     }
     err.textContent = "";
@@ -1310,6 +1398,9 @@
         items: lines.map((l) => ({ name: l.dish.name, qty: l.qty, price: l.dish.price })),
         total,
         status: "Pending",
+        paymentMethod: selectedPayment,
+        paymentStatus: selectedPayment === "UPI" ? "Awaiting Verification" : "COD Pending",
+        ...(selectedPayment === "UPI" ? { upiRef } : {}),
       };
       if (window.MK_STORE?.addOrder) {
         window.MK_STORE.addOrder(orderRecord);
@@ -1321,10 +1412,11 @@
       $("#booking-stamp").hidden = false;
       $("#booking-stamp").textContent = "CONFIRMED";
       $("#ticket-ref").textContent = ref;
+      const paySummary = selectedPayment === "UPI" ? `UPI ref ${upiRef} (awaiting verification)` : "Cash on Delivery";
       err.style.color = "#4ade80";
       err.textContent = cloudId
-        ? `Order ${ref} confirmed & saved for ${user.email || name}!`
-        : `Order ${ref} saved locally for ${user.email || name}.`;
+        ? `Order ${ref} confirmed (${paySummary}) for ${user.email || name}!`
+        : `Order ${ref} saved locally (${paySummary}) for ${user.email || name}.`;
       if (submitBtn) submitBtn.disabled = false;
     };
 

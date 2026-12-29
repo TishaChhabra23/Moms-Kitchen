@@ -172,13 +172,18 @@
         ${!orders.length
           ? `<p style="color:var(--muted);font-size:13px;margin:0;">No orders yet. Orders confirmed by Google-signed-in customers appear here automatically.</p>`
           : `<div style="overflow-x:auto"><table class="data-table">
-              <thead><tr><th>Ref</th><th>Customer</th><th>Items</th><th>Fulfilment</th><th>Total</th><th>Status</th></tr></thead>
+              <thead><tr><th>Ref</th><th>Customer</th><th>Items</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead>
               <tbody>${orders.map((o, i) => `
                 <tr>
-                  <td><strong>${esc(o.ref)}</strong></td>
+                  <td><strong>${esc(o.ref)}</strong><br/><small style="color:var(--muted)">${esc(o.date || "")} ${esc(o.time || "")}</small></td>
                   <td>${esc(o.customerName)}<br/><small style="color:var(--muted)">${esc(o.email || o.phone)}</small></td>
-                  <td>${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ") || "—"}</td>
-                  <td>${esc(o.fulfilment)}<br/><small style="color:var(--muted)">${esc(o.date || "")} ${esc(o.time || "")}</small></td>
+                  <td>${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ") || "—"}<br/><small style="color:var(--muted)">${esc(o.fulfilment)}</small></td>
+                  <td>
+                    <strong>${esc(o.paymentMethod || "COD")}</strong>${o.upiRef ? `<br/><small style="color:var(--muted)">UTR: ${esc(o.upiRef)}</small>` : ""}<br/>
+                    <select data-pay-idx="${i}" data-fid="${esc(o.firestoreId || "")}" style="margin-top:4px;font-size:11px;">
+                      ${["COD Pending", "Awaiting Verification", "Paid"].map((ps) => `<option ${(o.paymentStatus || "COD Pending") === ps ? "selected" : ""}>${ps}</option>`).join("")}
+                    </select>
+                  </td>
                   <td><strong>₹${Number(o.total || 0).toLocaleString("en-IN")}</strong></td>
                   <td>
                     <select data-order-idx="${i}" data-fid="${esc(o.firestoreId || "")}">
@@ -189,6 +194,20 @@
               </tbody>
             </table></div>`}
       </div>`;
+
+    contentEl.querySelectorAll("[data-pay-idx]").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const fid = sel.dataset.fid;
+        if (fid && window.MK_DB?.updateOrderPaymentStatusInFirestore) {
+          await window.MK_DB.updateOrderPaymentStatusInFirestore(fid, sel.value);
+        }
+        const local = store.getOrders();
+        const ref = orders[Number(sel.dataset.payIdx)]?.ref;
+        const hit = local.find((x) => x.ref === ref);
+        if (hit) { hit.paymentStatus = sel.value; store.saveOrders(local); }
+        toast(`Payment marked: ${sel.value}`);
+      });
+    });
 
     contentEl.querySelectorAll("[data-order-idx]").forEach((sel) => {
       sel.addEventListener("change", async () => {
@@ -384,9 +403,33 @@
       </div>
 
       <div class="panel">
+        <h3>Payment &amp; UPI QR</h3>
+        <div class="grid-2">
+          <div class="field"><label>UPI ID (e.g. name@okaxis / name@ybl)</label><input id="p-upi-id" value="${esc(data.payment?.upiId || "")}" placeholder="yourname@okaxis" /></div>
+          <div class="field"><label>Payee Display Name</label><input id="p-upi-name" value="${esc(data.payment?.payeeName || b.name)}" /></div>
+        </div>
+        <div class="field"><label>UPI Instruction Note</label><input id="p-upi-note" value="${esc(data.payment?.note || "")}" /></div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;font-weight:600;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="p-cod" ${data.payment?.codEnabled !== false ? "checked" : ""} /> Enable Cash on Delivery</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="p-upi" ${data.payment?.upiEnabled !== false ? "checked" : ""} /> Enable UPI QR Pay</label>
+        </div>
+      </div>
+
+      <div class="panel">
         <h3>Ticker Messages (one per line)</h3>
         <div class="field" style="margin:0;"><textarea id="b-tickers" rows="4">${esc(data.tickerItems.join("\n"))}</textarea></div>
       </div>`;
+
+    data.payment = data.payment || { codEnabled: true, upiEnabled: true, upiId: "", payeeName: b.name, note: "" };
+    ["p-upi-id", "p-upi-name", "p-upi-note"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        data.payment.upiId = document.getElementById("p-upi-id").value.trim();
+        data.payment.payeeName = document.getElementById("p-upi-name").value.trim();
+        data.payment.note = document.getElementById("p-upi-note").value.trim();
+      });
+    });
+    document.getElementById("p-cod").addEventListener("change", (e) => (data.payment.codEnabled = e.target.checked));
+    document.getElementById("p-upi").addEventListener("change", (e) => (data.payment.upiEnabled = e.target.checked));
 
     ["b-name", "b-short", "b-curr", "b-tag", "b-web"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => {

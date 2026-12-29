@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229q" />
+  <link rel="stylesheet" href="styles.css?v=20261229s" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -488,6 +488,37 @@
               <input id="guest-phone" type="tel" placeholder="+91 98765 43210" required />
             </div>
 
+            <div class="field-group" id="payment-method-group">
+              <label>7. PAYMENT METHOD</label>
+              <div class="pay-chip-row" id="payment-chips" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="pay-chip is-active" data-pay="COD" aria-checked="true">
+                  <strong>Cash on Delivery</strong>
+                  <small>Pay cash or UPI to rider</small>
+                </button>
+                <button type="button" class="pay-chip" data-pay="UPI" aria-checked="false">
+                  <strong>UPI QR Pay</strong>
+                  <small>GPay · PhonePe · Paytm</small>
+                </button>
+              </div>
+
+              <div class="upi-panel" id="upi-payment-panel" hidden>
+                <div class="upi-qr-box">
+                  <img id="upi-qr-img" src="" alt="UPI Payment QR Code" width="160" height="160" />
+                  <small id="upi-qr-amount">₹0</small>
+                </div>
+                <div class="upi-details">
+                  <span class="upi-kicker">SCAN &amp; PAY DIRECTLY</span>
+                  <div class="upi-id-row">
+                    <code id="upi-id-display">momskitchen@upi</code>
+                    <button type="button" id="upi-copy-btn" class="upi-copy-btn">Copy</button>
+                  </div>
+                  <p class="upi-hint" id="upi-note-text">Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment.</p>
+                  <a href="#" id="upi-open-app-link" class="upi-app-link">Open UPI App →</a>
+                  <input id="upi-ref-input" type="text" maxlength="64" placeholder="Enter UTR / Transaction ID (e.g. 432198765432)" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
             <p class="form-error" id="booking-error" role="alert"></p>
 
             <div class="booking-actions">
@@ -521,6 +552,7 @@
               <div><small>TIME</small><strong id="ticket-time">—</strong></div>
               <div><small>GUESTS</small><strong id="ticket-guests">2 Guests</strong></div>
               <div><small>ZONE</small><strong id="ticket-zone">Sunset deck</strong></div>
+              <div><small>PAYMENT</small><strong id="ticket-payment">Cash on Delivery</strong></div>
             </div>
             <div class="live-ticket-preorder" id="ticket-preorder-line" hidden></div>
           </div>
@@ -638,10 +670,10 @@
     <div class="ticker-track" id="bottom-ticker-track"></div>
   </footer>
 
-  <script src="data.js?v=20261229q"></script>
-  <script src="firebase-config.js?v=20261229q"></script>
-  <script src="site-store.js?v=20261229q"></script>
-  <script src="app.js?v=20261229r"></script>
-  <script type="module" src="auth.js?v=20261229q"></script>
+  <script src="data.js?v=20261229s"></script>
+  <script src="firebase-config.js?v=20261229s"></script>
+  <script src="site-store.js?v=20261229s"></script>
+  <script src="app.js?v=20261229s"></script>
+  <script type="module" src="auth.js?v=20261229s"></script>
 </body>
 </html>

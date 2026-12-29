@@ -40,6 +40,9 @@ rules_version = '2';
 //   - items: list (required, 1-100 items) - Ordered line items
 //   - total: number (required, 0-1000000) - Order total amount
 //   - status: string (required, enum: Pending | Preparing | Out for Delivery | Completed)
+//   - paymentMethod: string (optional, enum: COD | UPI) - Chosen payment method
+//   - paymentStatus: string (optional, enum: COD Pending | Awaiting Verification | Paid) - Payment state
+//   - upiRef: string (optional, 0-64 chars) - Customer-submitted UPI UTR/reference ID
 //   - createdAt: timestamp or ISO string (optional, immutable) - Order timestamp
 //   - updatedAt: timestamp or ISO string (optional) - Last status update timestamp
 //
@@ -183,6 +186,15 @@ service cloud.firestore {
       return status in ['Pending', 'Preparing', 'Out for Delivery', 'Completed'];
     }
 
+    function isValidOptionalPaymentMethod(data) {
+      return !('paymentMethod' in data) || data.paymentMethod in ['COD', 'UPI'];
+    }
+
+    function isValidOptionalPaymentStatus(data) {
+      return !('paymentStatus' in data)
+        || data.paymentStatus in ['COD Pending', 'Awaiting Verification', 'Paid'];
+    }
+
     function isValidOrder(data) {
       let allowedFields = [
         'uid',
@@ -199,6 +211,9 @@ service cloud.firestore {
         'items',
         'total',
         'status',
+        'paymentMethod',
+        'paymentStatus',
+        'upiRef',
         'createdAt',
         'updatedAt'
       ];
@@ -227,6 +242,9 @@ service cloud.firestore {
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
         && data.total is number && data.total >= 0 && data.total <= 1000000
         && isValidOrderStatus(data.status)
+        && isValidOptionalPaymentMethod(data)
+        && isValidOptionalPaymentStatus(data)
+        && isValidOptionalString(data, 'upiRef', 0, 64)
         && isValidOptionalTimestamp(data, 'createdAt')
         && isValidOptionalTimestamp(data, 'updatedAt');
     }
@@ -265,10 +283,10 @@ service cloud.firestore {
         && request.resource.data.status == 'Pending'
         && isValidOrder(request.resource.data);
 
-      // Only verified admin can update order status (and optional updatedAt timestamp)
+      // Only verified admin can update order status / paymentStatus (and optional updatedAt)
       allow update: if isAdmin()
         && isValidOrder(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
 
       // Only verified admin can delete orders; users cannot delete orders
       allow delete: if isAdmin();

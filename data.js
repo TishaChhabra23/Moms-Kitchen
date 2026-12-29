@@ -11,6 +11,14 @@ window.SITE_DATA = {
     website: "WWW.MOMSKITCHEN.IN",
   },
 
+  payment: {
+    codEnabled: true,
+    upiEnabled: true,
+    upiId: "momskitchen@upi",
+    payeeName: "Mom's Kitchen",
+    note: "Pay on delivery or scan the UPI QR code with GPay, PhonePe, or Paytm.",
+  },
+
   // 0 = Sunday .. 6 = Saturday
   hours: {
     0: { open: "08:30", close: "22:30", label: "Sun" },

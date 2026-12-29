@@ -293,8 +293,11 @@ function renderOrdersTab() {
         <p style="font-size:13px;margin:8px 0 12px;">
           ${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(" · ") || "Custom Order"}
         </p>
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:18px;color:var(--crimson);">₹${Number(o.total || 0).toLocaleString("en-IN")}</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:18px;color:var(--crimson);">₹${Number(o.total || 0).toLocaleString("en-IN")}</strong>
+            <span style="margin-left:8px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;">${esc(o.paymentMethod || "COD")} · ${esc(o.paymentStatus || "COD Pending")}${o.upiRef ? ` (${esc(o.upiRef)})` : ""}</span>
+          </div>
           <button type="button" class="btn-save" data-reorder="${idx}">Reorder →</button>
         </div>
       </div>`;

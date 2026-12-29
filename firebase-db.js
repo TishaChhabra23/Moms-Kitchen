@@ -168,10 +168,22 @@ export async function updateOrderStatusInFirestore(firestoreId, status) {
   const db = getDb();
   if (!db || !firestoreId) return false;
   try {
-    await updateDoc(doc(db, "orders", firestoreId), { status });
+    await updateDoc(doc(db, "orders", firestoreId), { status, updatedAt: serverTimestamp() });
     return true;
   } catch (err) {
     console.warn("Firestore order status update failed:", err.message);
+    return false;
+  }
+}
+
+export async function updateOrderPaymentStatusInFirestore(firestoreId, paymentStatus) {
+  const db = getDb();
+  if (!db || !firestoreId) return false;
+  try {
+    await updateDoc(doc(db, "orders", firestoreId), { paymentStatus, updatedAt: serverTimestamp() });
+    return true;
+  } catch (err) {
+    console.warn("Firestore payment status update failed:", err.message);
     return false;
   }
 }
@@ -185,4 +197,5 @@ window.MK_DB = {
   fetchUserOrders,
   fetchAllOrdersAdmin,
   updateOrderStatusInFirestore,
+  updateOrderPaymentStatusInFirestore,
 };
