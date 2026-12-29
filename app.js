@@ -586,7 +586,29 @@
   renderHeroDish();
 
   // ---------- 2. SET YOUR OWN TABLE ----------
+  const CART_KEY = "mk_cart";
   const tableOrder = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+      Object.entries(saved).forEach(([id, qty]) => {
+        const n = Math.floor(Number(qty) || 0);
+        const exists = (DATA.tableDishes || []).some((d) => d.id === id)
+          || (DATA.signatureDishes || []).some((d) => d.id === id);
+        if (exists && n > 0 && n <= 99) tableOrder[id] = n;
+      });
+    }
+  } catch {}
+
+  function saveCart() {
+    try {
+      if (Object.keys(tableOrder).length) {
+        localStorage.setItem(CART_KEY, JSON.stringify(tableOrder));
+      } else {
+        localStorage.removeItem(CART_KEY);
+      }
+    } catch {}
+  }
   let activeTableCat = DATA.tableCategories[0].id;
   const tableTabsEl = $("#table-tabs");
   const pickerListEl = $("#picker-list");
@@ -775,6 +797,7 @@
 
   function renderTicket() {
     const { total, count, lines } = getOrderSummary();
+    saveCart();
     $("#ticket-count").textContent = `— ${count} ${count === 1 ? "ITEM" : "ITEMS"}`;
     $("#ticket-total").textContent = `${DATA.brand.currency}${total.toLocaleString("en-IN")}`;
     const navCartBadge = $("#nav-cart-badge");
@@ -1721,6 +1744,13 @@
       $("#booking-stamp").textContent = "CONFIRMED";
       $("#ticket-ref").textContent = ref;
       const paySummary = selectedPayment === "UPI" ? `UPI ref ${upiRef} (awaiting verification)` : "Cash on Delivery";
+      // Clear persisted cart now that order is confirmed
+      Object.keys(tableOrder).forEach((k) => delete tableOrder[k]);
+      saveCart();
+      renderPickerList();
+      renderCustomTable();
+      const navCartBadge = $("#nav-cart-badge");
+      if (navCartBadge) { navCartBadge.textContent = "0"; navCartBadge.hidden = true; }
       err.style.color = "#4ade80";
       err.textContent = cloudId
         ? `Order ${ref} confirmed (${paySummary}) for ${user.email || name}!`
