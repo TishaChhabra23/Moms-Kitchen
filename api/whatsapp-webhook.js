@@ -47,11 +47,11 @@ function fromFirestoreValue(val) {
   return undefined;
 }
 
-// Fetch live menu config published from Admin Studio (30s in-memory cache for fast replies)
+// Fetch live menu config published from Admin Studio (5s cache keeps replies fast AND reflects Admin edits immediately)
 let cachedMenu = null;
 let cachedMenuAt = 0;
 async function loadLiveMenu() {
-  if (cachedMenu && Date.now() - cachedMenuAt < 30000) return cachedMenu;
+  if (cachedMenu && Date.now() - cachedMenuAt < 5000) return cachedMenu;
   try {
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/config/site`;
     const resp = await fetch(url, { headers: { Accept: "application/json" } });
