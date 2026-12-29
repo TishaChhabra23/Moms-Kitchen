@@ -187,10 +187,38 @@
     const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
     const pending = orders.filter((o) => o.status === "Pending").length;
 
+    const buildWaUrl = (o) => {
+      const digits = String(o.phone || "").replace(/\D/g, "");
+      if (digits.length < 10) return "";
+      const waPhone = digits.length === 10 ? `91${digits}` : digits;
+      const itemsTxt = (o.items || []).map((it) => `${it.qty}x ${it.name}`).join(", ");
+      const msg = [
+        `Namaste ${o.customerName || ""}! Update from Mom's Kitchen`,
+        `Order: ${o.ref} — Status: ${o.status || "Pending"}`,
+        itemsTxt ? `Items: ${itemsTxt}` : "",
+        `Total: ₹${Number(o.total || 0).toLocaleString("en-IN")} (${o.paymentMethod || "COD"} - ${o.paymentStatus || "COD Pending"})`,
+        o.status === "Completed"
+          ? "Hope you loved your meal! Reply with your feedback anytime."
+          : "Order again anytime: https://moms-kitchen-one.vercel.app/",
+      ].filter(Boolean).join("\n");
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+    };
+
+    const syncRowWaLink = (idx) => {
+      const link = contentEl.querySelector(`[data-wa-idx="${idx}"]`);
+      const url = orders[idx] ? buildWaUrl(orders[idx]) : "";
+      if (link && url) link.href = url;
+    };
+
+    const syncPendingStat = () => {
+      const pEl = contentEl.querySelector("#stat-pending-count");
+      if (pEl) pEl.textContent = String(orders.filter((o) => o.status === "Pending").length);
+    };
+
     contentEl.innerHTML = `
       <div class="stats-row">
         <div class="stat-card"><small>Orders</small><strong>${orders.length}</strong></div>
-        <div class="stat-card"><small>Pending</small><strong>${pending}</strong></div>
+        <div class="stat-card"><small>Pending</small><strong id="stat-pending-count">${pending}</strong></div>
         <div class="stat-card"><small>Dishes</small><strong>${data.tableDishes.length}</strong></div>
         <div class="stat-card"><small>Revenue</small><strong>₹${totalRev.toLocaleString("en-IN")}</strong></div>
       </div>
@@ -217,20 +245,9 @@
                       ${["Pending", "Preparing", "Out for Delivery", "Completed"].map((st) => `<option ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
                     </select>
                     ${(() => {
-                      const digits = String(o.phone || "").replace(/\D/g, "");
-                      if (digits.length < 10) return "";
-                      const waPhone = digits.length === 10 ? `91${digits}` : digits;
-                      const itemsTxt = (o.items || []).map((it) => `${it.qty}x ${it.name}`).join(", ");
-                      const msg = [
-                        `Namaste ${o.customerName || ""}! Update from Mom's Kitchen`,
-                        `Order: ${o.ref} — Status: *${o.status || "Pending"}*`,
-                        itemsTxt ? `Items: ${itemsTxt}` : "",
-                        `Total: ₹${Number(o.total || 0).toLocaleString("en-IN")} (${o.paymentMethod || "COD"} - ${o.paymentStatus || "COD Pending"})`,
-                        o.status === "Completed"
-                          ? "Hope you loved your meal! Reply with your feedback anytime."
-                          : "Order again anytime: https://moms-kitchen-one.vercel.app/",
-                      ].filter(Boolean).join("\n");
-                      return `<a href="https://wa.me/${esc(waPhone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">WhatsApp ↗</a>`;
+                      const url = buildWaUrl(o);
+                      if (!url) return "";
+                      return `<a data-wa-idx="${i}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">WhatsApp ↗</a>`;
                     })()}
                   </td>
                 </tr>`).join("")}
@@ -240,12 +257,15 @@
 
     contentEl.querySelectorAll("[data-pay-idx]").forEach((sel) => {
       sel.addEventListener("change", async () => {
+        const idx = Number(sel.dataset.payIdx);
         const fid = sel.dataset.fid;
+        if (orders[idx]) orders[idx].paymentStatus = sel.value;
+        syncRowWaLink(idx);
         if (fid && window.MK_DB?.updateOrderPaymentStatusInFirestore) {
           await window.MK_DB.updateOrderPaymentStatusInFirestore(fid, sel.value);
         }
         const local = store.getOrders();
-        const ref = orders[Number(sel.dataset.payIdx)]?.ref;
+        const ref = orders[idx]?.ref;
         const hit = local.find((x) => x.ref === ref);
         if (hit) { hit.paymentStatus = sel.value; store.saveOrders(local); }
         toast(`Payment marked: ${sel.value}`);
@@ -254,12 +274,16 @@
 
     contentEl.querySelectorAll("[data-order-idx]").forEach((sel) => {
       sel.addEventListener("change", async () => {
+        const idx = Number(sel.dataset.orderIdx);
         const fid = sel.dataset.fid;
+        if (orders[idx]) orders[idx].status = sel.value;
+        syncRowWaLink(idx);
+        syncPendingStat();
         if (fid && window.MK_DB?.updateOrderStatusInFirestore) {
           await window.MK_DB.updateOrderStatusInFirestore(fid, sel.value);
         }
         const local = store.getOrders();
-        const ref = orders[Number(sel.dataset.orderIdx)]?.ref;
+        const ref = orders[idx]?.ref;
         const hit = local.find((x) => x.ref === ref);
         if (hit) { hit.status = sel.value; store.saveOrders(local); }
         toast(`Status updated to ${sel.value}`);
