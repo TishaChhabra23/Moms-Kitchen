@@ -4051,6 +4051,12 @@ body::after {
   color: var(--crimson);
 }
 
+.btn-fav:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
 /* ---------- COD + UPI QR CHECKOUT ---------- */
 .pay-chip-row {
   display: grid;

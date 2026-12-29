@@ -636,20 +636,23 @@
       $(".btn-plus", row).addEventListener("click", () => addToTable(d.id));
       const favBtn = $(".btn-fav", row);
       if (favBtn) {
-        const user = window.MK_AUTH?.getUser();
-        const cacheKey = user ? `mk_profile_${user.uid}` : "mk_guest_favs";
+        const getActiveCacheKey = () => {
+          const u = window.MK_AUTH?.getUser();
+          return u ? `mk_profile_${u.uid}` : "mk_guest_favs";
+        };
         const getFavs = () => {
           try {
-            const raw = JSON.parse(localStorage.getItem(cacheKey) || "null");
+            const raw = JSON.parse(localStorage.getItem(getActiveCacheKey()) || "null");
             return Array.isArray(raw) ? raw : raw?.favourites || [];
           } catch {
             return [];
           }
         };
-        const paint = () => {
-          const on = getFavs().includes(d.id);
+        const paint = (forceOn) => {
+          const on = typeof forceOn === "boolean" ? forceOn : getFavs().includes(d.id);
           favBtn.classList.toggle("is-fav", on);
           favBtn.textContent = on ? "♥" : "♡";
+          favBtn.setAttribute("aria-pressed", on ? "true" : "false");
         };
         paint();
         favBtn.addEventListener("click", async () => {
@@ -658,13 +661,19 @@
             window.MK_AUTH?.openModal();
             return;
           }
-          const prof = await window.MK_DB.loadUserProfile(curUser.uid, curUser);
-          const list = new Set(prof.favourites || []);
-          if (list.has(d.id)) list.delete(d.id);
-          else list.add(d.id);
-          prof.favourites = Array.from(list);
-          await window.MK_DB.saveUserProfile(curUser.uid, prof);
-          paint();
+          const wasFav = favBtn.classList.contains("is-fav");
+          paint(!wasFav); // Instant UI feedback
+          try {
+            const prof = await window.MK_DB.loadUserProfile(curUser.uid, curUser);
+            const list = new Set(prof.favourites || []);
+            if (wasFav) list.delete(d.id);
+            else list.add(d.id);
+            prof.favourites = Array.from(list);
+            await window.MK_DB.saveUserProfile(curUser.uid, prof);
+            paint();
+          } catch {
+            paint(wasFav);
+          }
         });
       }
       pickerListEl.appendChild(row);

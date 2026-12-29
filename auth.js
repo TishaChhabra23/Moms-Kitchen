@@ -102,6 +102,14 @@ async function prefillCheckoutFromProfile(user) {
     if (phoneInput && !phoneInput.value.trim() && profile.phone) {
       phoneInput.value = profile.phone;
     }
+    // Sync filled heart icons across the menu once Firestore profile loads
+    const favSet = new Set(profile.favourites || []);
+    document.querySelectorAll(".btn-fav[data-fav-id]").forEach((btn) => {
+      const on = favSet.has(btn.dataset.favId);
+      btn.classList.toggle("is-fav", on);
+      btn.textContent = on ? "♥" : "♡";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
   } catch {}
 }
 
