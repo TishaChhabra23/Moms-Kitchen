@@ -252,6 +252,7 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
+            <label for="inline-menu-search" class="sr-only">Search menu dishes</label>
             <input id="inline-menu-search" type="search" placeholder="Search 61 pure-veg dishes (e.g. paneer, paratha, dal)..." autocomplete="off" />
             <button type="button" id="inline-search-clear" class="inline-search-clear" aria-label="Clear search" hidden>✕</button>
           </div>
@@ -569,9 +570,17 @@
                   </div>
                   <p class="upi-hint" id="upi-note-text">Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment.</p>
                   <a href="#" id="upi-open-app-link" class="upi-app-link">Open UPI App →</a>
+                  <label for="upi-ref-input" class="sr-only">UPI Transaction ID or UTR</label>
                   <input id="upi-ref-input" type="text" maxlength="64" placeholder="Enter UTR / Transaction ID (e.g. 432198765432)" autocomplete="off" />
                 </div>
               </div>
+            </div>
+
+            <div class="field-group" style="margin-top:4px;">
+              <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:rgba(255,255,255,0.88);cursor:pointer;line-height:1.4;">
+                <input id="order-consent-check" type="checkbox" style="margin-top:2px;flex-shrink:0;" required />
+                <span>I agree to the <a href="terms.html" target="_blank" rel="noopener noreferrer" style="color:#ffb800;text-decoration:underline;">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener noreferrer" style="color:#ffb800;text-decoration:underline;">Privacy Policy</a> for processing this order.</span>
+              </label>
             </div>
 
             <p class="form-error" id="booking-error" role="alert"></p>
@@ -670,6 +679,10 @@
           <a href="#booking">Place an order</a>
           <a href="#booking" id="footer-3d-link">Catering options</a>
           <a href="privacy.html">Privacy policy</a>
+          <a href="terms.html">Terms of service</a>
+          <a href="refund.html">Refund policy</a>
+          <a href="cookies.html">Cookie policy</a>
+          <button type="button" id="open-cookie-prefs-btn" style="background:none;border:none;padding:0;color:rgba(255,255,255,0.82);font:inherit;font-size:13px;cursor:pointer;text-align:left;text-decoration:underline;">Cookie preferences</button>
         </div>
         <div>
           <small>FIND US</small>
@@ -752,11 +765,12 @@
     <div class="ticker-track" id="bottom-ticker-track"></div>
   </footer>
 
-  <script src="data.js?v=20261230d"></script>
+  <script src="data.js?v=20261230y"></script>
   <script src="firebase-config.js?v=20261229s"></script>
   <script src="site-store.js?v=20261229u"></script>
-  <script src="app.js?v=20261230x"></script>
+  <script src="app.js?v=20261230y"></script>
   <script type="module" src="auth.js?v=20261230x"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
+  <script src="consent.js?v=20261230y"></script>
 </body>
 </html>

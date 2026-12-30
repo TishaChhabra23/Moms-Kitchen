@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cookie &amp; Browser Storage Policy — Mom's Kitchen</title>
+  <meta name="description" content="Accurate disclosure of browser storage and cookies used by Mom's Kitchen." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%235c0e14'/%3E%3Ctext x='32' y='42' font-family='Impact,sans-serif' font-size='28' text-anchor='middle' fill='%23ffb800'%3EMK%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --maroon:#5c0e14; --crimson:#b80f2d; --gold:#ffb800; --cream:#faf8f3; --ink:#241714; --muted:#665854; --border:#e8ded3; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--cream); color:var(--ink); font-family:"Inter",system-ui,sans-serif; line-height:1.65; }
+    header { background:linear-gradient(135deg,#5c0e14,#3b070b); color:#fff; padding:28px 20px; text-align:center; border-bottom:3px solid var(--gold); }
+    header a.brand { display:inline-flex; flex-direction:column; line-height:0.92; color:#fff; text-decoration:none; margin-bottom:10px; }
+    header a.brand small { font-size:10px; font-weight:800; letter-spacing:0.16em; color:var(--gold); }
+    header a.brand span { font-family:"Anton",Impact,sans-serif; font-size:28px; letter-spacing:0.04em; }
+    header h1 { font-family:"Anton",Impact,sans-serif; font-size:clamp(28px,5vw,44px); letter-spacing:0.02em; margin:8px 0 6px; }
+    header p { margin:0; font-size:13px; color:rgba(255,255,255,0.82); }
+    main { max-width:780px; margin:34px auto 60px; padding:0 20px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:20px; padding:26px 28px; margin-bottom:18px; box-shadow:0 10px 30px rgba(45,22,10,0.05); overflow-x:auto; }
+    h2 { font-family:"Anton",Impact,sans-serif; font-size:22px; color:var(--maroon); margin:0 0 10px; }
+    p { font-size:14.5px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--maroon); background:#faf5ef; }
+    a { color:var(--crimson); font-weight:600; }
+    .back-link { display:inline-block; margin-top:8px; padding:10px 18px; border-radius:999px; background:var(--maroon); color:#fff; text-decoration:none; font-size:13px; font-weight:700; }
+    footer { text-align:center; font-size:12px; color:var(--muted); padding:0 20px 36px; }
+    .legal-links { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="brand"><small>MOM'S</small><span>KITCHEN</span></a>
+    <h1>COOKIE &amp; STORAGE POLICY</h1>
+    <p>Effective Date: December 30, 2026 · Zero Analytics or Ad Cookies</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. Summary</h2>
+      <p><strong>Mom's Kitchen does not set any advertising, marketing, or third-party analytics cookies</strong> (no Google Analytics, Meta Pixel, or ad trackers). Instead, we use minimal browser storage (<code>localStorage</code>, <code>sessionStorage</code>, and Firebase's IndexedDB) to keep core features working.</p>
+    </section>
+    <section class="card">
+      <h2>2. Browser Storage Actually Used</h2>
+      <table>
+        <thead><tr><th>Key / Storage</th><th>Category</th><th>Purpose</th><th>Duration</th></tr></thead>
+        <tbody>
+          <tr><td><code>mk_cart</code> (localStorage)</td><td>Essential</td><td>Keeps your selected dishes in your cart across refreshes and WhatsApp dish links.</td><td>Until order confirmed or cleared</td></tr>
+          <tr><td><code>mk_cookie_consent</code> (localStorage)</td><td>Essential</td><td>Stores your Accept / Reject / Customize storage preferences.</td><td>Persistent until cleared</td></tr>
+          <tr><td><code>firebaseLocalStorageDb</code> (IndexedDB) &amp; <code>mk_auth_user</code></td><td>Essential</td><td>Maintains your Google Sign-In session via Firebase Authentication.</td><td>Until sign out</td></tr>
+          <tr><td><code>mk_site_data_override</code>, <code>mk_site_data_ver</code></td><td>Essential</td><td>Caches the live menu synced from Firestore <code>config/site</code>.</td><td>Until updated or cleared</td></tr>
+          <tr><td><code>mk_profile_&lt;uid&gt;</code>, <code>mk_read_notifs_*</code></td><td>Functional</td><td>Caches profile/favourites and notification read states locally (optional).</td><td>Until cleared / deleted</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>3. Analytics &amp; Marketing Cookies</h2>
+      <p><strong>Currently: None (0).</strong> If we ever add analytics or marketing tools in the future, they will remain <strong>disabled by default</strong> until you explicitly opt in via the consent banner.</p>
+    </section>
+    <section class="card">
+      <h2>4. Managing Your Preferences</h2>
+      <p>You can update or withdraw your browser storage preferences anytime using the <strong>Cookie Preferences</strong> link in the footer of the main site, or by clearing site data in your browser settings.</p>
+      <a href="index.html" class="back-link">← Back to Mom's Kitchen</a>
+    </section>
+  </main>
+  <footer>
+    <div class="legal-links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="refund.html">Refund Policy</a>
+      <a href="cookies.html">Cookie Policy</a>
+    </div>
+    © 2026 Mom's Kitchen · Pure Veg Cloud Kitchen. All rights reserved.
+  </footer>
+</body>
+</html>

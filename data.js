@@ -294,8 +294,6 @@ window.SITE_DATA = {
     {
       badge: "BESTSELLER",
       tag: "THALI",
-      rating: "4.9",
-      reviews: "3.2K",
       title: "GHAR KA KHANA THALI",
       sub: "4 roti · dal · seasonal sabzi · rice · salad · achar",
       oldPrice: 280,
@@ -307,8 +305,6 @@ window.SITE_DATA = {
     {
       badge: "SIGNATURE",
       tag: "SPECIAL",
-      rating: "4.9",
-      reviews: "2.4K",
       title: "PUNJABI SPECIAL THALI",
       sub: "3 roti · shahi paneer · dal · rice · sweet",
       oldPrice: 360,
@@ -320,8 +316,6 @@ window.SITE_DATA = {
     {
       badge: "COMFORT",
       tag: "CLASSIC",
-      rating: "4.8",
-      reviews: "1.9K",
       title: "RAJMA CHAWAL",
       sub: "Rajma masala + steamed rice",
       oldPrice: 220,
@@ -333,8 +327,6 @@ window.SITE_DATA = {
     {
       badge: "MORNING",
       tag: "PARATHA",
-      rating: "4.8",
-      reviews: "1.5K",
       title: "PARATHA COMBO",
       sub: "2 aloo parathas + dahi + achar",
       oldPrice: 210,
@@ -346,8 +338,6 @@ window.SITE_DATA = {
     {
       badge: "HOME-STYLE",
       tag: "COMBO",
-      rating: "4.8",
-      reviews: "1.1K",
       title: "KADHI CHAWAL COMBO",
       sub: "Homestyle kadhi + steamed rice",
       oldPrice: 200,
@@ -359,8 +349,6 @@ window.SITE_DATA = {
     {
       badge: "WEEKEND",
       tag: "PUNJABI",
-      rating: "4.9",
-      reviews: "2.8K",
       title: "CHOLE BHATURE",
       sub: "Punjabi chole + 2 fluffy bhature",
       oldPrice: 230,

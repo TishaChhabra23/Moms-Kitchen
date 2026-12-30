@@ -1108,7 +1108,7 @@
           <span class="combo-badge">${c.badge}</span>
           <img src="${c.img}" alt="${c.title}" loading="lazy" />
           <span class="combo-tag">${c.tag}</span>
-          <span class="combo-rating">${c.rating} ★ | ${c.reviews}</span>
+          ${c.rating ? `<span class="combo-rating">${c.rating} ★${c.reviews ? ` | ${c.reviews}` : ""}</span>` : ""}
         </div>
         <div class="combo-body">
           <h3>${c.title}</h3>
@@ -2022,8 +2022,16 @@
     const address = ($("#guest-address")?.value || "").trim();
     const notes = ($("#guest-notes")?.value || "").trim();
     const upiRef = (upiRefInput?.value || "").trim();
+    const consentBox = $("#order-consent-check");
     const err = $("#booking-error");
     const { total, count, lines } = getOrderSummary();
+
+    if (consentBox && !consentBox.checked) {
+      err.style.color = "#ff6b6b";
+      err.textContent = "Please agree to the Terms of Service and Privacy Policy to place your order.";
+      consentBox.focus();
+      return;
+    }
 
     if (count === 0 || !lines.length) {
       err.style.color = "#ff6b6b";
