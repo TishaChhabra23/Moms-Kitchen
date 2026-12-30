@@ -6273,3 +6273,74 @@ img {
   color: #991b1b;
   cursor: not-allowed;
 }
+
+/* ---------- CHECKOUT PROMO / COUPON BOX ---------- */
+.promo-box {
+  margin: 10px 0 6px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(92, 14, 20, 0.16);
+}
+.promo-row {
+  display: flex;
+  gap: 8px;
+}
+.promo-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(92, 14, 20, 0.22);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #1e1512;
+  background: #fffdf9;
+}
+.promo-row input::placeholder {
+  text-transform: none;
+  color: #8b7b72;
+}
+.promo-apply-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: #5c0e14;
+  color: #ffb800;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.promo-apply-btn:hover {
+  background: #b80f2d;
+  color: #fff;
+}
+.promo-msg {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  min-height: 15px;
+}
+.promo-msg.is-ok { color: #166534; }
+.promo-msg.is-err { color: #b91c1c; }
+.summary-discount-row[hidden] { display: none !important; }
+.summary-discount-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #166534;
+  padding: 4px 0 6px;
+}
+.promo-remove-btn {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 2px;
+  margin-left: 4px;
+}

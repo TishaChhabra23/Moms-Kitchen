@@ -207,6 +207,20 @@ window.SITE_DATA = {
     { id: "combos", label: "MEAL COMBOS" },
   ],
 
+  // Admin-managed promo / coupon codes (synced globally via Firestore config/site)
+  coupons: [
+    {
+      code: "FIRST50",
+      type: "flat", // "flat" (₹ off) or "percent" (% off)
+      value: 50,
+      maxDiscount: 0, // optional cap for percent coupons (0 = no cap)
+      minOrder: 250,
+      expires: "", // optional YYYY-MM-DD
+      firstOrderOnly: true,
+      active: false, // starter sample — switched OFF by default until admin enables it
+    },
+  ],
+
   // Every single item from Finalized_Pure_Veg_Cloud_Kitchen_Menu.pdf (100% Pure Veg)
   tableDishes: [
     // 1. Sabzis (approx. 250 g)

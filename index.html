@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261231e" />
+  <link rel="stylesheet" href="styles.css?v=20261231f" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -521,6 +521,18 @@
             <div class="summary-items-list" id="checkout-summary-items">
               <p class="summary-empty">No dishes added yet. <a href="#set-table">Pick dishes from the menu →</a></p>
             </div>
+            <div class="promo-box" id="promo-box">
+              <div class="promo-row">
+                <label for="promo-code-input" class="sr-only">Promo or coupon code</label>
+                <input id="promo-code-input" type="text" maxlength="32" placeholder="Have a promo code? (e.g. FIRST50)" autocomplete="off" />
+                <button type="button" id="promo-apply-btn" class="promo-apply-btn">Apply</button>
+              </div>
+              <p class="promo-msg" id="promo-msg" role="status" aria-live="polite"></p>
+            </div>
+            <div class="summary-discount-row" id="checkout-discount-row" hidden>
+              <span>Promo (<strong id="checkout-coupon-label"></strong>) <button type="button" id="promo-remove-btn" class="promo-remove-btn">Remove</button></span>
+              <strong id="checkout-discount-amt">−₹0</strong>
+            </div>
             <div class="summary-total-row">
               <span>TOTAL</span>
               <strong id="checkout-summary-total">₹0</strong>
@@ -748,10 +760,10 @@
     <div class="ticker-track" id="bottom-ticker-track"></div>
   </footer>
 
-  <script src="data.js?v=20261230ze"></script>
+  <script src="data.js?v=20261231f"></script>
   <script src="firebase-config.js?v=20261229s"></script>
-  <script src="site-store.js?v=20261231e"></script>
-  <script src="app.js?v=20261231e"></script>
+  <script src="site-store.js?v=20261231f"></script>
+  <script src="app.js?v=20261231f"></script>
   <script type="module" src="auth.js?v=20261230x"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
   <script type="module" src="reviews.js?v=20261231c"></script>

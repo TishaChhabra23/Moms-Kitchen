@@ -2026,11 +2026,104 @@
     return `upi://pay?${params.toString()}`;
   }
 
+  // ---------- CHECKOUT PROMO / COUPON ENGINE ----------
+  let appliedCoupon = null;
+  const promoInput = $("#promo-code-input");
+  const promoApplyBtn = $("#promo-apply-btn");
+  const promoRemoveBtn = $("#promo-remove-btn");
+  const promoMsgEl = $("#promo-msg");
+
+  function computeCouponDiscount(coupon, subtotal) {
+    if (!coupon || !coupon.active || subtotal <= 0) return 0;
+    const minOrder = Number(coupon.minOrder) || 0;
+    if (subtotal < minOrder) return 0;
+    if (coupon.expires) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (String(coupon.expires) < today) return 0;
+    }
+    let disc = 0;
+    if (coupon.type === "percent") {
+      disc = Math.round((subtotal * (Number(coupon.value) || 0)) / 100);
+      const cap = Number(coupon.maxDiscount) || 0;
+      if (cap > 0) disc = Math.min(disc, cap);
+    } else {
+      disc = Math.round(Number(coupon.value) || 0);
+    }
+    return Math.max(0, Math.min(disc, subtotal));
+  }
+
+  function getDiscountedTotal(subtotal) {
+    const disc = computeCouponDiscount(appliedCoupon, subtotal);
+    return {
+      subtotal,
+      discount: disc,
+      finalTotal: Math.max(0, subtotal - disc),
+      couponCode: disc > 0 && appliedCoupon ? String(appliedCoupon.code).toUpperCase() : "",
+    };
+  }
+
+  function setPromoMsg(text, isOk = false) {
+    if (!promoMsgEl) return;
+    promoMsgEl.textContent = text || "";
+    promoMsgEl.className = `promo-msg${text ? (isOk ? " is-ok" : " is-err") : ""}`;
+  }
+
+  promoApplyBtn?.addEventListener("click", async () => {
+    const raw = String(promoInput?.value || "").trim().toUpperCase();
+    if (!raw) return setPromoMsg("Enter a promo code first.");
+    const list = Array.isArray(DATA.coupons) ? DATA.coupons : [];
+    const found = list.find((c) => c && String(c.code || "").trim().toUpperCase() === raw);
+    if (!found || !found.active) {
+      appliedCoupon = null;
+      updateLiveBookingTicket();
+      if (selectedPayment === "UPI") updateUpiQr();
+      return setPromoMsg("Invalid or inactive promo code.");
+    }
+    if (found.expires) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (String(found.expires) < today) {
+        return setPromoMsg(`Code ${raw} expired on ${found.expires}.`);
+      }
+    }
+    const { total: subtotal, count } = getOrderSummary();
+    if (count === 0) return setPromoMsg("Add dishes to your cart first.");
+    const minOrder = Number(found.minOrder) || 0;
+    if (subtotal < minOrder) {
+      return setPromoMsg(`Minimum order ₹${minOrder} required for ${raw}.`);
+    }
+    if (found.firstOrderOnly) {
+      const u = window.MK_AUTH?.getUser?.();
+      if (!u) {
+        return setPromoMsg("Please sign in with Google first to verify first-order eligibility.");
+      }
+      if (window.MK_DB?.fetchUserOrders) {
+        const past = await window.MK_DB.fetchUserOrders(u.uid, u.email || "");
+        if (past.length > 0) {
+          return setPromoMsg(`${raw} is valid for first orders only.`);
+        }
+      }
+    }
+    appliedCoupon = found;
+    const disc = computeCouponDiscount(found, subtotal);
+    setPromoMsg(`✓ ${raw} applied — you save ₹${disc}!`, true);
+    updateLiveBookingTicket();
+    if (selectedPayment === "UPI") updateUpiQr();
+  });
+
+  promoRemoveBtn?.addEventListener("click", () => {
+    appliedCoupon = null;
+    if (promoInput) promoInput.value = "";
+    setPromoMsg("");
+    updateLiveBookingTicket();
+    if (selectedPayment === "UPI") updateUpiQr();
+  });
+
   function updateUpiQr() {
     if (!upiPanel) return;
     const { total } = getOrderSummary();
-    const upiUrl = buildUpiUrl(total);
-    if (upiQrAmt) upiQrAmt.textContent = `${DATA.brand?.currency || "₹"}${Number(total || 0).toLocaleString("en-IN")}`;
+    const { finalTotal } = getDiscountedTotal(total);
+    const upiUrl = buildUpiUrl(finalTotal);
+    if (upiQrAmt) upiQrAmt.textContent = `${DATA.brand?.currency || "₹"}${Number(finalTotal || 0).toLocaleString("en-IN")}`;
     if (upiAppLink) upiAppLink.href = upiUrl;
     if (upiQrImg && selectedPayment === "UPI") {
       upiQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(upiUrl)}`;
@@ -2089,7 +2182,16 @@
 
     const sumList = $("#checkout-summary-items");
     const sumTotal = $("#checkout-summary-total");
-    if (sumTotal) sumTotal.textContent = `${DATA.brand?.currency || "₹"}${total.toLocaleString("en-IN")}`;
+    const discRow = $("#checkout-discount-row");
+    const discLbl = $("#checkout-coupon-label");
+    const discAmt = $("#checkout-discount-amt");
+    const { discount, finalTotal, couponCode } = getDiscountedTotal(total);
+    if (discRow) {
+      discRow.hidden = !(discount > 0 && couponCode);
+      if (discLbl) discLbl.textContent = couponCode;
+      if (discAmt) discAmt.textContent = `−${DATA.brand?.currency || "₹"}${discount.toLocaleString("en-IN")}`;
+    }
+    if (sumTotal) sumTotal.textContent = `${DATA.brand?.currency || "₹"}${finalTotal.toLocaleString("en-IN")}`;
     if (sumList) {
       if (!lines.length) {
         sumList.innerHTML = `<p class="summary-empty">No dishes added yet. <a href="#set-table">Pick dishes from the menu →</a></p>`;
@@ -2151,6 +2253,7 @@
       if (submitBtn) submitBtn.disabled = true;
       const ref = `#MK-${Math.floor(1000 + Math.random() * 9000)}`;
       const zone = DATA.seatZones.find((z) => z.id === bookingState.zoneId);
+      const { discount, finalTotal, couponCode } = getDiscountedTotal(total);
       const orderRecord = {
         ref,
         createdAt: new Date().toISOString(),
@@ -2165,7 +2268,8 @@
         address: bookingState.zoneId === "pickup" ? "Counter Pickup" : address,
         notes,
         items: lines.map((l) => ({ name: l.dish.name, qty: l.qty, price: l.dish.price })),
-        total,
+        total: finalTotal,
+        ...(couponCode ? { couponCode, discount } : {}),
         status: "Pending",
         paymentMethod: selectedPayment,
         paymentStatus: selectedPayment === "UPI" ? "Awaiting Verification" : "COD Pending",
@@ -2182,7 +2286,10 @@
       $("#booking-stamp").textContent = "CONFIRMED";
       $("#ticket-ref").textContent = ref;
       const paySummary = selectedPayment === "UPI" ? `UPI ref ${upiRef} (awaiting verification)` : "Cash on Delivery";
-      // Clear persisted cart now that order is confirmed
+      // Clear persisted cart & promo now that order is confirmed
+      appliedCoupon = null;
+      if (promoInput) promoInput.value = "";
+      setPromoMsg("");
       Object.keys(tableOrder).forEach((k) => delete tableOrder[k]);
       saveCart();
       renderPickerList();

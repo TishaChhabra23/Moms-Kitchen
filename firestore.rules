@@ -39,6 +39,8 @@ rules_version = '2';
 //   - notes: string (optional, <= 500 chars) - Order instructions
 //   - items: list (required, 1-100 items) - Ordered line items
 //   - total: number (required, 0-1000000) - Order total amount
+//   - couponCode: string (optional, 0-32 chars) - Applied coupon code
+//   - discount: number (optional, 0-1000000) - Coupon discount amount
 //   - status: string (required, enum: Pending | Preparing | Out for Delivery | Completed)
 //   - paymentMethod: string (optional, enum: COD | UPI) - Chosen payment method
 //   - paymentStatus: string (optional, enum: COD Pending | Awaiting Verification | Paid) - Payment state
@@ -226,6 +228,8 @@ service cloud.firestore {
         'notes',
         'items',
         'total',
+        'couponCode',
+        'discount',
         'status',
         'paymentMethod',
         'paymentStatus',
@@ -257,6 +261,8 @@ service cloud.firestore {
         && isValidOptionalString(data, 'notes', 0, 500)
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
         && data.total is number && data.total >= 0 && data.total <= 1000000
+        && isValidOptionalString(data, 'couponCode', 0, 32)
+        && (!('discount' in data) || (data.discount is number && data.discount >= 0 && data.discount <= 1000000))
         && isValidOrderStatus(data.status)
         && isValidOptionalPaymentMethod(data)
         && isValidOptionalPaymentStatus(data)

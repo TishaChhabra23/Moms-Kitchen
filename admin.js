@@ -22,6 +22,7 @@
         ["dishes", "Dishes"],
         ["categories", "Categories"],
         ["combos", "Combos"],
+        ["coupons", "Coupons"],
       ],
     },
     homepage: {
@@ -156,6 +157,7 @@
     if (activeTab === "pos") return renderQuickBill();
     if (activeTab === "menu") {
       if (activeSub === "categories") return renderCategories();
+      if (activeSub === "coupons") return renderCoupons();
       if (activeSub === "combos") return renderSimpleAccordion("combo", data.combos, [
         ["badge", "Badge"], ["tag", "Tag"], ["title", "Title"], ["sub", "Included"],
         ["oldPrice", "Old ₹", "number"], ["price", "Price ₹", "number"], ["save", "Save ₹", "number"],
@@ -388,6 +390,97 @@
     `;
   }
 
+  // ---------- COUPONS / PROMO CODES ----------
+  function renderCoupons() {
+    if (!Array.isArray(data.coupons)) data.coupons = [];
+    const list = data.coupons;
+    contentEl.innerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <h3 style="margin:0;">Promo / Coupon Codes (${list.length})</h3>
+          <button type="button" class="btn-add" id="add-coupon-btn">+ Add Coupon</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Coupons publish globally when you click <strong>Save Changes</strong>. Starter code <code>FIRST50</code> starts OFF until you toggle it Active.</p>
+        ${list.length ? list.map((c, i) => `
+          <details class="accordion-item" ${i === 0 ? "open" : ""}>
+            <summary>
+              <div class="sum-left">
+                <div>
+                  <div class="sum-title">${esc(c.code)} <span style="font-size:11px;font-weight:700;color:var(--muted);">· ${c.type === "percent" ? `${c.value}% off${c.maxDiscount ? ` (max ₹${c.maxDiscount})` : ""}` : `₹${c.value} off`} · Min ₹${c.minOrder || 0}${c.firstOrderOnly ? " · First Order" : ""}</span></div>
+                  <div class="sum-meta">${c.expires ? `Expires: ${esc(c.expires)}` : "No expiry"}</div>
+                </div>
+              </div>
+              <div class="sum-right">
+                <button type="button" class="stock-toggle-btn ${c.active ? "is-in" : "is-out"}" data-cpn-toggle="${i}">${c.active ? "Active" : "OFF"}</button>
+                <span>Edit ▾</span>
+              </div>
+            </summary>
+            <div class="accordion-body">
+              <div class="grid-3">
+                <div class="field"><label>Code</label><input data-cpn="${i}" data-k="code" value="${esc(c.code)}" style="text-transform:uppercase;" /></div>
+                <div class="field"><label>Type</label><select data-cpn-type="${i}"><option value="flat" ${c.type !== "percent" ? "selected" : ""}>Flat ₹ Off</option><option value="percent" ${c.type === "percent" ? "selected" : ""}>Percent % Off</option></select></div>
+                <div class="field"><label>Value (₹ or %)</label><input type="number" data-cpn="${i}" data-k="value" value="${esc(c.value)}" /></div>
+                <div class="field"><label>Max Discount ₹ (0 = no cap)</label><input type="number" data-cpn="${i}" data-k="maxDiscount" value="${esc(c.maxDiscount || 0)}" /></div>
+                <div class="field"><label>Min Order ₹</label><input type="number" data-cpn="${i}" data-k="minOrder" value="${esc(c.minOrder || 0)}" /></div>
+                <div class="field"><label>Expiry Date (optional)</label><input type="date" data-cpn="${i}" data-k="expires" value="${esc(c.expires || "")}" /></div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin:4px 0 12px;cursor:pointer;">
+                <input type="checkbox" data-cpn-first="${i}" ${c.firstOrderOnly ? "checked" : ""} />
+                <span>First Order Only (checks customer's order history)</span>
+              </label>
+              <div><button type="button" class="btn-danger" data-del-cpn="${i}">Delete Coupon</button></div>
+            </div>
+          </details>
+        `).join("") : `<p style="color:var(--muted);font-size:13px;margin:0;">No coupons yet. Click <strong>+ Add Coupon</strong> to create one.</p>`}
+      </div>
+    `;
+
+    document.getElementById("add-coupon-btn")?.addEventListener("click", () => {
+      data.coupons.unshift({
+        code: `SAVE${Math.floor(10 + Math.random() * 89)}`,
+        type: "flat",
+        value: 50,
+        maxDiscount: 0,
+        minOrder: 200,
+        expires: "",
+        firstOrderOnly: false,
+        active: false,
+      });
+      setDirty(true);
+      renderCoupons();
+    });
+    contentEl.querySelectorAll("[data-cpn-toggle]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const idx = Number(b.dataset.cpnToggle);
+      data.coupons[idx].active = !data.coupons[idx].active;
+      setDirty(true);
+      renderCoupons();
+    }));
+    contentEl.querySelectorAll("[data-cpn-type]").forEach((sel) => sel.addEventListener("change", () => {
+      data.coupons[Number(sel.dataset.cpnType)].type = sel.value;
+      setDirty(true);
+      renderCoupons();
+    }));
+    contentEl.querySelectorAll("[data-cpn-first]").forEach((chk) => chk.addEventListener("change", () => {
+      data.coupons[Number(chk.dataset.cpnFirst)].firstOrderOnly = chk.checked;
+      setDirty(true);
+    }));
+    contentEl.querySelectorAll("[data-del-cpn]").forEach((b) => b.addEventListener("click", () => {
+      data.coupons.splice(Number(b.dataset.delCpn), 1);
+      setDirty(true);
+      renderCoupons();
+    }));
+    contentEl.querySelectorAll("[data-cpn]").forEach((el) => el.addEventListener("input", () => {
+      const idx = Number(el.dataset.cpn);
+      const k = el.dataset.k;
+      data.coupons[idx][k] = k === "code"
+        ? el.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "")
+        : el.type === "number" ? (Number(el.value) || 0) : el.value;
+      setDirty(true);
+    }));
+  }
+
   // ---------- ORDERS (FIRESTORE + LOCAL) ----------
   async function renderOrders(reuseCache = false) {
     if (!reuseCache || !cachedOrders.length) {
@@ -469,6 +562,7 @@
                 <div class="oc-badges">
                   <span class="oc-pill ${statusClass(st)}">${esc(st)}</span>
                   <span class="oc-pill ${payClass(ps)}">${esc(o.paymentMethod || "COD")} · ${esc(ps)}</span>
+                  ${o.couponCode ? `<span class="oc-pill st-completed">🏷 ${esc(o.couponCode)} (−₹${Number(o.discount || 0)})</span>` : ""}
                   ${o.upiRef ? `<span class="oc-pill pay-cod">UTR: ${esc(o.upiRef)}</span>` : ""}
                 </div>
                 <div class="oc-items">${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ") || "Custom Order"}${o.address ? `<br/><small style="color:var(--muted);">📍 ${esc(o.address)}</small>` : ""}${o.notes ? `<br/><small style="color:var(--muted);">📝 ${esc(o.notes)}</small>` : ""}</div>

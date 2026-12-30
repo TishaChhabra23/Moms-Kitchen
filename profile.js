@@ -340,6 +340,7 @@ function renderOrdersTab() {
           <div>
             <strong style="font-size:18px;color:var(--crimson);">₹${Number(o.total || 0).toLocaleString("en-IN")}</strong>
             <span style="margin-left:8px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;">${esc(o.paymentMethod || "COD")} · ${esc(o.paymentStatus || "COD Pending")}${o.upiRef ? ` (${esc(o.upiRef)})` : ""}</span>
+            ${o.couponCode ? `<span style="margin-left:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;">🏷 ${esc(o.couponCode)} (−₹${Number(o.discount || 0)})</span>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${canReview ? `<button type="button" class="btn-rate" data-rate-order="${idx}">${orderRevs.length ? "★ Edit / Add Review" : "★ Rate Order / Dish"}</button>` : ""}
