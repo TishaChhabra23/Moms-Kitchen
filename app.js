@@ -1385,13 +1385,15 @@
   }
   requestAnimationFrame(animateBook);
 
-  // ---------- 8. TADKA & DUM WIPE ----------
+  // ---------- 8. TADKA & DUM WIPE (HOVER FOLLOW + MOBILE TOUCH + AUTO RESUME) ----------
   const wipeFrame = $("#wipe-frame");
   const wipeFire = $("#wipe-fire-layer");
   const wipeDivider = $("#wipe-divider");
-  let wipePct = 36;
-  let wipeTouched = false;
+  let wipePct = 50;
+  let wipeTargetPct = 50;
   let wipePhase = 0;
+  let wipeManual = false;
+  let wipeResumeTimer = null;
 
   function setWipe(pct) {
     wipePct = Math.max(6, Math.min(94, pct));
@@ -1402,34 +1404,111 @@
     }
   }
 
+  function resumeAutoSweep() {
+    wipeManual = false;
+    // Match sine phase to current position so auto-sweep resumes with ZERO jump
+    const normalized = Math.max(-1, Math.min(1, (wipePct - 50) / 30));
+    wipePhase = Math.asin(normalized);
+  }
+
+  function updateWipeFromClientX(clientX) {
+    if (!wipeFrame) return;
+    const rect = wipeFrame.getBoundingClientRect();
+    if (!rect.width) return;
+    wipeTargetPct = Math.max(6, Math.min(94, ((clientX - rect.left) / rect.width) * 100));
+  }
+
   function autoSweepWipe() {
-    if (!wipeTouched) {
-      wipePhase += 0.018;
-      setWipe(40 + Math.sin(wipePhase) * 20);
-      requestAnimationFrame(autoSweepWipe);
+    if (!wipeManual) {
+      wipePhase += 0.016;
+      wipeTargetPct = 50 + Math.sin(wipePhase) * 30;
     }
+    // Silky smooth follow (fast on mouse/touch, gentle on auto-sweep)
+    const ease = wipeManual ? 0.24 : 0.08;
+    setWipe(wipePct + (wipeTargetPct - wipePct) * ease);
+    requestAnimationFrame(autoSweepWipe);
   }
   requestAnimationFrame(autoSweepWipe);
 
   if (wipeFrame && wipeDivider) {
-    let draggingWipe = false;
-    wipeDivider.addEventListener("pointerdown", (e) => {
-      wipeTouched = true;
-      draggingWipe = true;
-      wipeDivider.setPointerCapture(e.pointerId);
+    // Desktop: line smoothly follows mouse anywhere inside box, resumes auto-sweep on leave
+    wipeFrame.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(wipeResumeTimer);
+      wipeManual = true;
+      updateWipeFromClientX(e.clientX);
     });
     wipeFrame.addEventListener("pointermove", (e) => {
-      if (!draggingWipe) return;
-      const rect = wipeFrame.getBoundingClientRect();
-      setWipe(((e.clientX - rect.left) / rect.width) * 100);
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(wipeResumeTimer);
+      wipeManual = true;
+      updateWipeFromClientX(e.clientX);
     });
-    window.addEventListener("pointerup", () => {
-      draggingWipe = false;
+    wipeFrame.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(wipeResumeTimer);
+      resumeAutoSweep();
     });
+
+    // Mobile / Touch: drag anywhere inside #wipe-frame horizontally (vertical scroll still works!)
+    let touchActive = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchLockedHoriz = false;
+
+    wipeFrame.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      if (!t) return;
+      clearTimeout(wipeResumeTimer);
+      touchActive = true;
+      touchLockedHoriz = Boolean(e.target.closest("#wipe-divider"));
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      if (touchLockedHoriz) {
+        wipeManual = true;
+        updateWipeFromClientX(t.clientX);
+      }
+    }, { passive: true });
+
+    wipeFrame.addEventListener("touchmove", (e) => {
+      if (!touchActive) return;
+      const t = e.touches[0];
+      if (!t) return;
+      const dx = Math.abs(t.clientX - touchStartX);
+      const dy = Math.abs(t.clientY - touchStartY);
+      if (!touchLockedHoriz && dx > 6 && dx > dy) {
+        touchLockedHoriz = true;
+      }
+      if (touchLockedHoriz) {
+        if (e.cancelable) e.preventDefault();
+        wipeManual = true;
+        updateWipeFromClientX(t.clientX);
+      }
+    }, { passive: false });
+
+    const endTouchWipe = () => {
+      if (!touchActive) return;
+      touchActive = false;
+      touchLockedHoriz = false;
+      clearTimeout(wipeResumeTimer);
+      wipeResumeTimer = setTimeout(resumeAutoSweep, 1400);
+    };
+    wipeFrame.addEventListener("touchend", endTouchWipe, { passive: true });
+    wipeFrame.addEventListener("touchcancel", endTouchWipe, { passive: true });
+
+    // Keyboard accessibility on divider handle
     wipeDivider.addEventListener("keydown", (e) => {
-      wipeTouched = true;
-      if (e.key === "ArrowLeft") setWipe(wipePct - 5);
-      if (e.key === "ArrowRight") setWipe(wipePct + 5);
+      clearTimeout(wipeResumeTimer);
+      if (e.key === "ArrowLeft") {
+        wipeManual = true;
+        wipeTargetPct = Math.max(6, wipeTargetPct - 6);
+        wipeResumeTimer = setTimeout(resumeAutoSweep, 2000);
+      }
+      if (e.key === "ArrowRight") {
+        wipeManual = true;
+        wipeTargetPct = Math.min(94, wipeTargetPct + 6);
+        wipeResumeTimer = setTimeout(resumeAutoSweep, 2000);
+      }
     });
   }
 

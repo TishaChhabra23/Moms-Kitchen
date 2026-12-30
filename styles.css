@@ -4631,6 +4631,11 @@ body::after {
   /* 2. Tadka & Dum wipe slider: CTA above line, knob in open middle, clean bottom labels */
   .wipe-divider {
     z-index: 4;
+    touch-action: none;
+  }
+  .wipe-frame {
+    touch-action: pan-y;
+    cursor: ew-resize;
   }
   .wipe-center-cta {
     top: 26px !important;
