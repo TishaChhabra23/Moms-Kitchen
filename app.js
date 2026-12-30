@@ -2027,7 +2027,7 @@
   }
 
   // ---------- CHECKOUT PROMO / COUPON ENGINE ----------
-  let appliedCoupon = null;
+  var appliedCoupon = null;
   const promoInput = $("#promo-code-input");
   const promoApplyBtn = $("#promo-apply-btn");
   const promoRemoveBtn = $("#promo-remove-btn");
