@@ -54,27 +54,40 @@
       photo: "assets/images/veg-thali.jpg",
       items: [],
     };
+    const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
     const autoChapters = cats
       .map((c) => {
         const catDishes = dishes.filter((d) => d.category === c.id);
         if (!catDishes.length) return null;
         const existing = chapterLookup.get(c.id);
+        const existingItemDesc = new Map();
+        (existing?.items || []).forEach((it) => {
+          if (it && it.name && it.desc) {
+            existingItemDesc.set(String(it.name).trim().toLowerCase(), it.desc);
+          }
+        });
         return {
           id: c.id,
-          chip: String(c.label || c.id).toUpperCase(),
+          chip: existing?.chip || String(c.label || c.id).toUpperCase(),
+          chapterNum: existing?.chapterNum || "",
+          zh: existing?.zh || "",
           title: existing?.title || c.label || c.id,
-          subtitle: existing?.subtitle || "Fresh homestyle dishes cooked to order.",
-          note: existing?.note || "",
+          tagline: existing?.tagline || "Fresh homestyle dishes cooked to order.",
           photo: existing?.photo || catDishes[0]?.img || "assets/images/veg-thali.jpg",
           items: catDishes.map((d) => ({
             name: d.name,
             price: `₹${d.price}`,
-            desc: d.desc || "",
+            desc: existingItemDesc.get(String(d.name || "").trim().toLowerCase()) || d.desc || "",
             veg: d.veg !== false,
           })),
         };
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .map((ch, idx) => ({
+        ...ch,
+        chapterNum: ch.chapterNum || `CHAPTER ${ROMAN[idx] || idx + 1}`,
+        zh: ch.zh || String(idx + 1).padStart(2, "0"),
+      }));
 
     target.menuChapters = [coverCh, ...autoChapters];
     return target;
