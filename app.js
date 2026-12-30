@@ -2184,7 +2184,12 @@
   // ---------- 11. BOTTOM STICKY TICKER ----------
   const tickerTrack = $("#bottom-ticker-track");
   if (tickerTrack) {
-    const items = [...DATA.tickerItems, ...DATA.tickerItems];
+    const items = [
+      ...DATA.tickerItems,
+      ...DATA.tickerItems,
+      ...DATA.tickerItems,
+      ...DATA.tickerItems,
+    ];
     tickerTrack.innerHTML = items
       .map((t) => `<span>${t}</span><span class="ticker-star" aria-hidden="true">✦</span>`)
       .join("");
