@@ -1598,7 +1598,7 @@
   let bookTop = 0;
   let bookSpan = 1;
   let bookProgress = 0;
-  let userSelectedChapter = null;
+  let userSelectedChapter = 0;
 
   function measureBook() {
     if (!menuPinOuter) return;
@@ -1613,6 +1613,29 @@
     userSelectedChapter = clamped;
     $$(".chapter-chip").forEach((c, i) => c.classList.toggle("is-active", i === clamped));
   }
+
+  // Hover-to-scroll on desktop: wheel flips Menu Book pages ONLY when cursor is over the book.
+  // Scrolling on white space outside the book always moves the whole website normally.
+  let bookWheelLockUntil = 0;
+  bookEl?.addEventListener(
+    "wheel",
+    (e) => {
+      if (window.innerWidth <= 768 || !leaves.length) return;
+      if (Math.abs(e.deltaY) < 6) return;
+      const cur = userSelectedChapter !== null ? userSelectedChapter : Math.round(bookProgress);
+      const goingDown = e.deltaY > 0;
+      const next = goingDown ? cur + 1 : cur - 1;
+      // At the first or last page, release wheel back to normal page scrolling
+      if (next < 0 || next > leaves.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const now = Date.now();
+      if (now < bookWheelLockUntil) return;
+      bookWheelLockUntil = now + 300;
+      goToChapter(next);
+    },
+    { passive: false }
+  );
 
   $("#book-prev")?.addEventListener("click", () => {
     const cur = userSelectedChapter !== null ? userSelectedChapter : Math.round(bookProgress);
