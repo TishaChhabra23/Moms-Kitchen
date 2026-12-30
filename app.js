@@ -805,6 +805,9 @@
       navCartBadge.textContent = count > 99 ? "99+" : String(count);
       navCartBadge.hidden = count === 0;
     }
+    if (typeof updateLiveBookingTicket === "function") {
+      try { updateLiveBookingTicket(); } catch {}
+    }
 
     const body = $("#ticket-items");
     if (!lines.length) {
@@ -1562,8 +1565,8 @@
   const bookingState = {
     dateLabel: "",
     time: "19:30",
-    zoneId: DATA.seatZones[3].id,
-    guests: 2,
+    zoneId: (DATA.seatZones.find((z) => z.id === "delivery") || DATA.seatZones[0]).id,
+    guests: 10,
     hasPreorder: false,
   };
 
@@ -1629,9 +1632,24 @@
     bookingState.zoneId = zoneId;
     renderZoneChips();
     const zone = DATA.seatZones.find((z) => z.id === zoneId) || DATA.seatZones[0];
-    $("#booking-zone-img").src = zone.img;
-    $("#booking-zone-label").textContent = zone.label.toUpperCase();
-    $("#booking-zone-sub").textContent = zone.sub;
+    const zImg = $("#booking-zone-img");
+    const zLbl = $("#booking-zone-label");
+    const zSub = $("#booking-zone-sub");
+    if (zImg) zImg.src = zone.img;
+    if (zLbl) zLbl.textContent = zone.label.toUpperCase();
+    if (zSub) zSub.textContent = zone.sub;
+
+    // Show schedule fields ONLY for Scheduled Slot / Party Catering
+    const needsSchedule = zoneId === "scheduled" || zoneId === "catering";
+    const schedWrap = $("#schedule-fields");
+    if (schedWrap) schedWrap.hidden = !needsSchedule;
+    const servWrap = $("#servings-group");
+    if (servWrap) servWrap.hidden = zoneId !== "catering";
+
+    // Hide Delivery Address when picking up at counter
+    const addrWrap = $("#delivery-address-group");
+    if (addrWrap) addrWrap.hidden = zoneId === "pickup";
+
     updateLiveBookingTicket();
   }
   renderZoneChips();
@@ -1752,12 +1770,39 @@
 
   function updateLiveBookingTicket() {
     const zone = DATA.seatZones.find((z) => z.id === bookingState.zoneId);
-    $("#ticket-date").textContent = bookingState.dateLabel || "—";
-    $("#ticket-time").textContent = bookingState.time;
-    $("#ticket-guests").textContent = `${bookingState.guests} ${bookingState.guests === 1 ? "Guest" : "Guests"}`;
-    $("#ticket-zone").textContent = zone ? zone.label : "—";
+    const { total, lines } = getOrderSummary();
+    const isPickup = bookingState.zoneId === "pickup";
+    const isScheduled = bookingState.zoneId === "scheduled" || bookingState.zoneId === "catering";
+
+    const whenText = isScheduled
+      ? `${bookingState.dateLabel || "Today"} · ${bookingState.time}`
+      : isPickup
+        ? "Ready in ~20 mins"
+        : "35–45 mins";
+
+    const tDate = $("#ticket-date");
+    const tTime = $("#ticket-time");
+    const tGuests = $("#ticket-guests");
+    const tZone = $("#ticket-zone");
     const payEl = $("#ticket-payment");
+    if (tDate) tDate.textContent = whenText;
+    if (tTime) tTime.textContent = bookingState.time;
+    if (tGuests) tGuests.textContent = `${bookingState.guests}`;
+    if (tZone) tZone.textContent = zone ? zone.label : "Express Delivery";
     if (payEl) payEl.textContent = bookingState.paymentMethod === "UPI" ? "UPI QR Pay" : "Cash on Delivery";
+
+    const sumList = $("#checkout-summary-items");
+    const sumTotal = $("#checkout-summary-total");
+    if (sumTotal) sumTotal.textContent = `${DATA.brand?.currency || "₹"}${total.toLocaleString("en-IN")}`;
+    if (sumList) {
+      if (!lines.length) {
+        sumList.innerHTML = `<p class="summary-empty">No dishes added yet. <a href="#set-table">Pick dishes from the menu →</a></p>`;
+      } else {
+        sumList.innerHTML = lines
+          .map((l) => `<div class="summary-line"><span>${l.qty}× ${String(l.dish.name).replace(/</g, "&lt;")}</span><strong>${DATA.brand?.currency || "₹"}${(l.dish.price * l.qty).toLocaleString("en-IN")}</strong></div>`)
+          .join("");
+      }
+    }
   }
   setPaymentMethod(selectedPayment);
   updateLiveBookingTicket();
@@ -1766,6 +1811,8 @@
     e.preventDefault();
     const name = $("#guest-name").value.trim();
     const phone = $("#guest-phone").value.trim();
+    const address = ($("#guest-address")?.value || "").trim();
+    const notes = ($("#guest-notes")?.value || "").trim();
     const upiRef = (upiRefInput?.value || "").trim();
     const err = $("#booking-error");
     const { total, count, lines } = getOrderSummary();
@@ -1773,6 +1820,12 @@
     if (count === 0 || !lines.length) {
       err.style.color = "#ff6b6b";
       err.textContent = "Please add at least one dish or combo before placing an order.";
+      return;
+    }
+    if (bookingState.zoneId !== "pickup" && address.length < 6) {
+      err.style.color = "#ff6b6b";
+      err.textContent = "Please enter your delivery address.";
+      $("#guest-address")?.focus();
       return;
     }
     const phoneDigits = phone.replace(/\D/g, "");
@@ -1805,6 +1858,8 @@
         time: bookingState.time,
         servings: bookingState.guests,
         fulfilment: zone ? zone.label : "Express Delivery",
+        address: bookingState.zoneId === "pickup" ? "Counter Pickup" : address,
+        notes,
         items: lines.map((l) => ({ name: l.dish.name, qty: l.qty, price: l.dish.price })),
         total,
         status: "Pending",

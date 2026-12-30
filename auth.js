@@ -99,11 +99,21 @@ async function prefillCheckoutFromProfile(user) {
     const profile = await window.MK_DB.loadUserProfile(user.uid, user);
     const nameInput = document.getElementById("guest-name");
     const phoneInput = document.getElementById("guest-phone");
+    const addrInput = document.getElementById("guest-address");
+    const notesInput = document.getElementById("guest-notes");
     if (nameInput && !nameInput.value.trim()) {
       nameInput.value = profile.displayName || user.displayName || "";
     }
     if (phoneInput && !phoneInput.value.trim() && profile.phone) {
       phoneInput.value = profile.phone;
+    }
+    if (addrInput && !addrInput.value.trim() && Array.isArray(profile.addresses) && profile.addresses.length) {
+      const def = profile.addresses.find((a) => a.isDefault) || profile.addresses[0];
+      const formatted = [def.line1, def.line2, def.landmark, def.pincode].filter(Boolean).join(", ");
+      if (formatted) addrInput.value = formatted;
+    }
+    if (notesInput && !notesInput.value.trim() && profile.preferences?.cookingNote) {
+      notesInput.value = profile.preferences.cookingNote;
     }
     // Sync filled heart icons across the menu once Firestore profile loads
     const favSet = new Set(profile.favourites || []);

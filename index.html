@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261230s" />
+  <link rel="stylesheet" href="styles.css?v=20261230t" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -484,42 +484,53 @@
 
           <form id="booking-form" novalidate>
             <div class="field-group">
-              <label>1. PICK A DAY</label>
-              <div class="chip-row" id="date-chips"></div>
-            </div>
-
-            <div class="field-group">
-              <label>2. SELECT TIME</label>
-              <div class="chip-row" id="time-chips"></div>
-            </div>
-
-            <div class="field-group">
-              <label>3. CHOOSE FULFILMENT</label>
+              <label>1. HOW WOULD YOU LIKE IT?</label>
               <div class="zone-grid" id="zone-chips"></div>
+            </div>
+
+            <!-- Only shown when Scheduled Slot or Party Catering is selected -->
+            <div class="schedule-fields" id="schedule-fields" hidden>
+              <div class="field-group">
+                <label>PICK A DAY</label>
+                <div class="chip-row" id="date-chips"></div>
+              </div>
+              <div class="field-group">
+                <label>SELECT TIME</label>
+                <div class="chip-row" id="time-chips"></div>
+              </div>
+              <div class="field-group" id="servings-group" hidden>
+                <label>APPROX. SERVINGS (CATERING)</label>
+                <div class="stepper">
+                  <button type="button" id="guests-minus" aria-label="Decrease servings">−</button>
+                  <strong id="guests-count">10</strong>
+                  <button type="button" id="guests-plus" aria-label="Increase servings">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group" id="delivery-address-group">
+              <label for="guest-address">2. DELIVERY ADDRESS</label>
+              <input id="guest-address" type="text" maxlength="400" placeholder="House/Flat no., Street, Sector / Landmark, Gurugram" autocomplete="street-address" />
             </div>
 
             <div class="field-row-2">
               <div class="field-group">
-                <label>4. SERVINGS</label>
-                <div class="stepper">
-                  <button type="button" id="guests-minus" aria-label="Decrease guests">−</button>
-                  <strong id="guests-count">2</strong>
-                  <button type="button" id="guests-plus" aria-label="Increase guests">+</button>
-                </div>
+                <label for="guest-name">3. YOUR NAME</label>
+                <input id="guest-name" type="text" placeholder="e.g. Aarav Sharma" required />
               </div>
               <div class="field-group">
-                <label for="guest-name">5. YOUR NAME</label>
-                <input id="guest-name" type="text" placeholder="e.g. Aarav Sharma" required />
+                <label for="guest-phone">4. PHONE NUMBER</label>
+                <input id="guest-phone" type="tel" placeholder="+91 98765 43210" required />
               </div>
             </div>
 
             <div class="field-group">
-              <label for="guest-phone">6. PHONE NUMBER</label>
-              <input id="guest-phone" type="tel" placeholder="+91 98765 43210" required />
+              <label for="guest-notes">5. COOKING NOTE (OPTIONAL)</label>
+              <input id="guest-notes" type="text" maxlength="500" placeholder="e.g. Less spicy, extra chutney, no onion" />
             </div>
 
             <div class="field-group" id="payment-method-group">
-              <label>7. PAYMENT METHOD</label>
+              <label>6. PAYMENT METHOD</label>
               <div class="pay-chip-row" id="payment-chips" role="radiogroup" aria-label="Payment method">
                 <button type="button" class="pay-chip is-active" data-pay="COD" aria-checked="true">
                   <strong>Cash on Delivery</strong>
@@ -553,39 +564,40 @@
 
             <div class="booking-actions">
               <button type="submit" class="btn-cta-gold large">
-                <span>CONFIRM ORDER REQUEST</span>
+                <span>CONFIRM ORDER</span>
                 <span class="arrow-circle">→</span>
               </button>
-              <button type="button" class="btn-outline-dark" id="booking-3d-btn">CATERING OPTIONS</button>
+              <button type="button" class="btn-outline-dark" id="booking-3d-btn">SERVICE OPTIONS</button>
             </div>
           </form>
         </div>
 
         <div class="booking-preview-col">
-          <div class="booking-photo-panel" id="booking-photo-panel">
-            <img id="booking-zone-img" src="assets/images/veg-thali.jpg" alt="Selected seat zone" />
-            <div class="booking-photo-scrim"></div>
-            <div class="booking-photo-label">
-              <span id="booking-zone-label">EXPRESS DELIVERY</span>
-              <small id="booking-zone-sub">Hot sealed dispatch</small>
-            </div>
-          </div>
-
-          <div class="live-booking-ticket" id="live-booking-ticket">
-            <div class="live-ticket-stamp" id="booking-stamp" hidden>REQUESTED</div>
+          <div class="live-booking-ticket order-summary-card" id="live-booking-ticket">
+            <div class="live-ticket-stamp" id="booking-stamp" hidden>CONFIRMED</div>
             <div class="live-ticket-head">
-              <span>MOM'S KITCHEN · RESERVATION</span>
+              <span>MOM'S KITCHEN · ORDER SUMMARY</span>
               <strong id="ticket-ref">#MK-2026</strong>
             </div>
+            <div class="summary-items-list" id="checkout-summary-items">
+              <p class="summary-empty">No dishes added yet. <a href="#set-table">Pick dishes from the menu →</a></p>
+            </div>
+            <div class="summary-total-row">
+              <span>TOTAL</span>
+              <strong id="checkout-summary-total">₹0</strong>
+            </div>
             <div class="live-ticket-grid">
-              <div><small>DATE</small><strong id="ticket-date">—</strong></div>
-              <div><small>TIME</small><strong id="ticket-time">—</strong></div>
-              <div><small>GUESTS</small><strong id="ticket-guests">2 Guests</strong></div>
-              <div><small>ZONE</small><strong id="ticket-zone">Express delivery</strong></div>
+              <div><small>FULFILMENT</small><strong id="ticket-zone">Express Delivery</strong></div>
+              <div><small>WHEN</small><strong id="ticket-date">35–45 mins</strong></div>
               <div><small>PAYMENT</small><strong id="ticket-payment">Cash on Delivery</strong></div>
             </div>
             <div class="live-ticket-preorder" id="ticket-preorder-line" hidden></div>
           </div>
+          <span id="ticket-time" hidden></span>
+          <span id="ticket-guests" hidden></span>
+          <img id="booking-zone-img" src="assets/images/veg-thali.jpg" alt="" hidden />
+          <span id="booking-zone-label" hidden></span>
+          <span id="booking-zone-sub" hidden></span>
         </div>
       </div>
 
@@ -704,8 +716,8 @@
   <script src="data.js?v=20261230d"></script>
   <script src="firebase-config.js?v=20261229s"></script>
   <script src="site-store.js?v=20261229u"></script>
-  <script src="app.js?v=20261230s"></script>
-  <script type="module" src="auth.js?v=20261230m"></script>
+  <script src="app.js?v=20261230t"></script>
+  <script type="module" src="auth.js?v=20261230t"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
 </body>
 </html>
