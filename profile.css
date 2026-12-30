@@ -457,3 +457,50 @@ button, input, textarea, select { font-family: inherit; }
   .prof-hero { padding: 24px 20px; }
   .tracker-steps { font-size: 9.5px; }
 }
+
+/* ---------- PROFILE PAGE MOBILE POLISH ---------- */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .prof-topbar {
+    padding: 12px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .prof-hero {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+  .prof-hero-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .prof-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .prof-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .prof-tabs::-webkit-scrollbar { display: none; }
+  .p-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .p-card {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+  .tracker-steps {
+    gap: 4px;
+    font-size: 9px;
+  }
+}

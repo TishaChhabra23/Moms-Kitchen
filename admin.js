@@ -312,11 +312,11 @@
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(`upi://pay?${upiParams.toString()}`)}`;
 
     contentEl.innerHTML = `
-      <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,0.9fr);gap:18px;align-items:start;">
+      <div class="pos-layout">
         <div class="panel" style="margin:0;">
           <h3>Tap Dishes to Start Bill</h3>
           <input type="search" id="pos-search" placeholder="Search dish or category..." value="${esc(posSearch)}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;" />
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;max-height:540px;overflow-y:auto;">
+          <div class="pos-dish-grid">
             ${filtered.map((d) => `
               <button type="button" data-pos-add="${esc(d.id)}" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:left;cursor:pointer;">
                 <img src="${esc(d.img)}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
@@ -329,7 +329,7 @@
           </div>
         </div>
 
-        <div class="panel" style="margin:0;position:sticky;top:20px;">
+        <div class="panel pos-bill-panel">
           <h3>Current Bill</h3>
           ${!lines.length
             ? `<p style="font-size:13px;color:var(--muted);margin:8px 0 14px;">Tap any dish on the left to build a counter or phone bill.</p>`
