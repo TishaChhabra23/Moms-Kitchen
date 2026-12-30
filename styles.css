@@ -5470,3 +5470,152 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- OPEN THE BOOK 2.0 (ZERO BLEED, 2-COL SABZIS, SHOPPABLE +, TAB GLIDE) ---------- */
+.book-face {
+  background: #f6efe2 !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(92, 14, 20, 0.28) transparent;
+}
+.book-face::-webkit-scrollbar {
+  width: 4px;
+}
+.book-face::-webkit-scrollbar-thumb {
+  background: rgba(92, 14, 20, 0.28);
+  border-radius: 999px;
+}
+
+.cover-open-hint {
+  margin-top: 22px;
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 184, 0, 0.65);
+  color: #ffb800;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.rich-plate-frame {
+  position: relative;
+  background: radial-gradient(circle at 50% 48%, #5e1920 0%, #2c090c 72%, #1a0406 100%) !important;
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.45), 0 12px 28px rgba(45, 22, 10, 0.18);
+  padding: 18px;
+}
+.rich-plate-frame img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 184, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.48);
+}
+
+.page-left-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.page-left-count {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(92, 14, 20, 0.08);
+  color: #5c0e14;
+}
+.page-left-hint {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(92, 14, 20, 0.18);
+  font-size: 11.5px;
+  color: #6e5a54;
+  line-height: 1.45;
+}
+
+/* 2-Column Editorial Layout for chapters > 8 items (Sabzis = 12, ZERO scrollbar!) */
+.menu-items-grid.is-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+.menu-item-row.is-compact {
+  margin-bottom: 4px;
+  padding-bottom: 5px;
+}
+.menu-item-row.is-compact .menu-item-name {
+  font-size: 11.5px;
+}
+.menu-item-row.is-compact .menu-item-price {
+  font-size: 11.5px;
+}
+.menu-item-row.is-compact .menu-item-desc {
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+.menu-item-row.is-compact .menu-leader {
+  display: none;
+}
+@media (max-width: 768px) {
+  .menu-items-grid.is-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Shoppable + Add Button inside Menu Book */
+.book-add-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid #b80f2d;
+  background: #ffffff;
+  color: #b80f2d;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-out);
+}
+.book-add-btn:hover {
+  background: #b80f2d;
+  color: #ffffff;
+  transform: scale(1.12);
+}
+.book-add-btn.is-added {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+  transform: scale(1.16);
+}
+
+/* Tab Pill Glide inside #chapter-chips (disabled on mobile <=768px) */
+.chapter-chips {
+  position: relative;
+}
+.chapter-chips > .tab-pill {
+  background: #ffb800;
+}
+.chapter-chips.has-glide .chapter-chip {
+  position: relative;
+  z-index: 1;
+}
+.chapter-chips.has-glide .chapter-chip.is-active {
+  background: transparent !important;
+  color: #24070b !important;
+}
+@media (max-width: 768px) {
+  .chapter-chips > .tab-pill {
+    display: none !important;
+  }
+  .chapter-chips.has-glide .chapter-chip.is-active {
+    background: #ffb800 !important;
+  }
+}

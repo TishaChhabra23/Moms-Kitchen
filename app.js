@@ -1470,6 +1470,7 @@
           <div class="cover-crest">${DATA.brand.shortName}</div>
           <h3>${leftCh.title}</h3>
           <p>${leftCh.subtitle}</p>
+          <span class="cover-open-hint">Open Menu →</span>
         `;
       } else {
         front.className = "book-face";
@@ -1480,12 +1481,16 @@
       const back = document.createElement("div");
       back.className = "book-face back";
       back.innerHTML = `
-        <div class="page-photo-box">
+        <div class="page-photo-box rich-plate-frame">
           <img src="${rightCh.photo}" alt="${rightCh.title}" loading="lazy" />
         </div>
-        <div class="page-left-zh">${rightCh.zh}</div>
+        <div class="page-left-meta">
+          <span class="page-left-zh">${rightCh.zh}</span>
+          <span class="page-left-count">${(rightCh.items || []).length} DISHES</span>
+        </div>
         <h3 class="page-left-title">${rightCh.title}</h3>
         <p class="page-left-sub">${rightCh.tagline}</p>
+        <p class="page-left-hint">Tap <strong>+</strong> beside any dish on the right to add it straight to your cart.</p>
       `;
 
       leaf.appendChild(front);
@@ -1512,6 +1517,15 @@
   }
 
   function renderRightMenuPage(ch) {
+    const items = ch.items || [];
+    const isTwoCol = items.length > 8;
+    const findDishId = (name) => {
+      const target = String(name || "").trim().toLowerCase();
+      const match = (DATA.tableDishes || []).find(
+        (d) => String(d.name || "").trim().toLowerCase() === target
+      );
+      return match ? match.id : "";
+    };
     return `
       <div class="page-right-head">
         <span class="zh-stamp">${ch.zh}</span>
@@ -1520,23 +1534,44 @@
           <h4>${ch.title}</h4>
         </div>
       </div>
-      ${(ch.items || [])
-        .map(
-          (item) => `
-        <div class="menu-item-row">
+      <div class="menu-items-grid ${isTwoCol ? "is-two-col" : ""}">
+      ${items
+        .map((item) => {
+          const did = findDishId(item.name);
+          return `
+        <div class="menu-item-row ${isTwoCol ? "is-compact" : ""}">
           <div class="menu-item-top">
             <span class="${item.veg ? "dot-veg" : "dot-nonveg"}"></span>
             <span class="menu-item-name">${item.name}</span>
             <span class="menu-leader"></span>
             <span class="menu-item-price">${item.price}</span>
+            ${did ? `<button type="button" class="book-add-btn" data-book-add="${did}" aria-label="Add ${item.name} to cart" title="Add to cart">+</button>` : ""}
           </div>
           <div class="menu-item-desc">${item.desc}</div>
         </div>
-      `
-        )
+      `;
+        })
         .join("")}
+      </div>
     `;
   }
+
+  // Shoppable + buttons inside the Menu Book
+  bookEl?.addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-book-add]");
+    if (!addBtn) return;
+    e.stopPropagation();
+    const id = addBtn.dataset.bookAdd;
+    if (id && window.MK_ADD_TO_TABLE) {
+      window.MK_ADD_TO_TABLE(id);
+      addBtn.classList.add("is-added");
+      addBtn.textContent = "✓";
+      setTimeout(() => {
+        addBtn.classList.remove("is-added");
+        addBtn.textContent = "+";
+      }, 900);
+    }
+  });
 
   let bookTop = 0;
   let bookSpan = 1;
@@ -2458,6 +2493,7 @@
   }
   attachTabPillGlide("#hero-cat-pills", ".hero-cat-pill", false);
   attachTabPillGlide("#table-tabs", ".cat-tab", true);
+  attachTabPillGlide("#chapter-chips", ".chapter-chip", true);
 
   // 6. Magnetic Button (2 primary CTAs only, desktop fine pointer only)
   if (hasFinePointer && !prefersReducedMotion) {
