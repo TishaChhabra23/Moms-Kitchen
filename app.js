@@ -1465,10 +1465,24 @@
       // Front face (right page before turn)
       const front = document.createElement("div");
       if (i === 0) {
+        const cornerSvg = `<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M2 34V10C2 5.58 5.58 2 10 2h24" stroke="currentColor" stroke-width="1.6"/><path d="M8 28V14c0-3.31 2.69-6 6-6h14" stroke="currentColor" stroke-width="1" opacity="0.65"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/></svg>`;
+        const coverImg = leftCh.photo || "assets/images/veg-thali.jpg";
         front.className = "book-face cover-front";
         front.innerHTML = `
-          <div class="cover-crest">${DATA.brand.shortName}</div>
+          <div class="cover-frame" aria-hidden="true">
+            <span class="cover-corner is-tl">${cornerSvg}</span>
+            <span class="cover-corner is-tr">${cornerSvg}</span>
+            <span class="cover-corner is-bl">${cornerSvg}</span>
+            <span class="cover-corner is-br">${cornerSvg}</span>
+          </div>
+          <div class="cover-mandala" aria-hidden="true"></div>
+          <span class="cover-kicker">✦ &nbsp;शुद्ध शाकाहारी · EST. GURUGRAM&nbsp; ✦</span>
+          <div class="cover-medallion">
+            <img src="${coverImg}" alt="Mom's Kitchen signature homestyle thali" />
+            <span class="cover-veg-seal"><i aria-hidden="true"></i>PURE VEG</span>
+          </div>
           <h3>${leftCh.title}</h3>
+          <div class="cover-divider" aria-hidden="true"><span></span><b>◆</b><span></span></div>
           <p>${leftCh.subtitle}</p>
           <span class="cover-open-hint">Open Menu →</span>
         `;
