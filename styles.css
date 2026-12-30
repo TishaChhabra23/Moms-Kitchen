@@ -5472,16 +5472,16 @@ img {
 }
 
 /* ---------- OPEN THE BOOK 2.0 (ZERO BLEED, 2-COL SABZIS, SHOPPABLE +, TAB GLIDE) ---------- */
-.book-face {
+.book-face:not(.cover-front) {
   background: #f6efe2 !important;
   overflow-x: hidden !important;
   scrollbar-width: thin;
   scrollbar-color: rgba(92, 14, 20, 0.28) transparent;
 }
-.book-face::-webkit-scrollbar {
+.book-face:not(.cover-front)::-webkit-scrollbar {
   width: 4px;
 }
-.book-face::-webkit-scrollbar-thumb {
+.book-face:not(.cover-front)::-webkit-scrollbar-thumb {
   background: rgba(92, 14, 20, 0.28);
   border-radius: 999px;
 }
@@ -5548,9 +5548,13 @@ img {
 }
 .menu-item-row.is-compact .menu-item-name {
   font-size: 11.5px;
+  flex: 1;
+  min-width: 0;
 }
 .menu-item-row.is-compact .menu-item-price {
   font-size: 11.5px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 .menu-item-row.is-compact .menu-item-desc {
   font-size: 9.5px;
