@@ -233,6 +233,38 @@
       </div>
     </div>
 
+    <!-- 6. OFFERS SLIDER -->
+    <section id="offers" class="offers-section">
+      <div class="offer-card-wrap">
+        <button type="button" class="slider-arrow prev" id="offer-prev" aria-label="Previous offer">‹</button>
+        <div class="offer-card" id="offer-card"></div>
+        <button type="button" class="slider-arrow next" id="offer-next" aria-label="Next offer">›</button>
+      </div>
+      <div class="offer-dots" id="offer-dots"></div>
+    </section>
+
+    <!-- 3. THE KITCHEN & COMBOS -->
+    <section id="kitchen" class="kitchen-section">
+      <div class="kitchen-banner">
+        <canvas id="kitchen-embers-canvas" class="kitchen-canvas" aria-hidden="true"></canvas>
+        <div class="kitchen-overlay"></div>
+        <div class="kitchen-banner-content">
+          <span class="eyebrow-gold">— OUR CLOUD KITCHEN</span>
+          <h2 class="kitchen-headline">
+            PURE GHEE, FRESH SPICES,<br />
+            <span class="text-gold">HOMESTYLE</span> CARE
+          </h2>
+          <p class="kitchen-sub">
+            Seed-oil-free homestyle cooking prepared fresh in small batches — tamper-proof sealed for hot delivery, family meals, and party catering.
+          </p>
+          <a href="#menu" class="btn-glass">EXPLORE MENU →</a>
+          <div class="kitchen-caption">01 · SMALL BATCH · SEALED HOT TO YOUR DOOR</div>
+        </div>
+      </div>
+
+      <div class="combos-grid" id="combos-grid"></div>
+    </section>
+
     <!-- 2. SET YOUR OWN TABLE -->
     <section id="set-table" class="set-table-section">
       <div class="set-table-grid">
@@ -302,136 +334,18 @@
       </div>
     </section>
 
-    <!-- 3. THE KITCHEN & COMBOS -->
-    <section id="kitchen" class="kitchen-section">
-      <div class="kitchen-banner">
-        <canvas id="kitchen-embers-canvas" class="kitchen-canvas" aria-hidden="true"></canvas>
-        <div class="kitchen-overlay"></div>
-        <div class="kitchen-banner-content">
-          <span class="eyebrow-gold">— OUR CLOUD KITCHEN</span>
-          <h2 class="kitchen-headline">
-            PURE GHEE, FRESH SPICES,<br />
-            <span class="text-gold">HOMESTYLE</span> CARE
-          </h2>
-          <p class="kitchen-sub">
-            Seed-oil-free homestyle cooking prepared fresh in small batches — tamper-proof sealed for hot delivery, family meals, and party catering.
-          </p>
-          <a href="#menu" class="btn-glass">EXPLORE MENU →</a>
-          <div class="kitchen-caption">01 · SMALL BATCH · SEALED HOT TO YOUR DOOR</div>
-        </div>
-      </div>
-
-      <div class="combos-grid" id="combos-grid"></div>
-    </section>
-
-    <!-- 4. DINING AT MOM'S KITCHEN -->
-    <section id="dining" class="dining-section">
-      <div class="section-header-center">
-        <span class="eyebrow-muted">— COOKED FRESH DAILY —</span>
-        <h2 class="section-title-crimson">INSIDE MOM'S CLOUD KITCHEN</h2>
-        <p class="section-sub-muted">Seed-oil-free homestyle cooking, pure ghee, and tamper-proof sealed delivery.</p>
-      </div>
-      <div class="dining-strips" id="dining-strips"></div>
-    </section>
-
-    <!-- 6. OFFERS SLIDER -->
-    <section id="offers" class="offers-section">
-      <div class="offer-card-wrap">
-        <button type="button" class="slider-arrow prev" id="offer-prev" aria-label="Previous offer">‹</button>
-        <div class="offer-card" id="offer-card"></div>
-        <button type="button" class="slider-arrow next" id="offer-next" aria-label="Next offer">›</button>
-      </div>
-      <div class="offer-dots" id="offer-dots"></div>
-    </section>
-
-    <!-- 7. THE MENU BOOK (SCROLL-DRIVEN 3D PAGE TURNS) -->
-    <section id="menu" class="menu-book-section">
-      <div class="menu-pin-outer" id="menu-pin-outer">
-        <div class="menu-pin-sticky">
-          <div class="section-header-center">
-            <span class="eyebrow-muted">— THE MENU —</span>
-            <h2 class="section-title-crimson">OPEN THE <span class="text-gold">BOOK</span></h2>
+    <!-- Verified Customer Reviews (hidden until real approved reviews exist) -->
+    <section id="verified-reviews-section" class="vr-section" hidden>
+      <div class="vr-inner">
+        <div class="vr-head">
+          <div>
+            <span class="eyebrow-crimson">— VERIFIED BUYERS ONLY</span>
+            <h2 class="section-title-crimson left">WHAT OUR <span class="text-gold">CUSTOMERS SAY</span></h2>
           </div>
-
-          <div class="book-stage">
-            <div class="book-3d" id="book-3d"></div>
-            <div class="book-bookmark" aria-hidden="true"></div>
-          </div>
-
-          <div class="book-controls">
-            <button type="button" class="circle-arrow-crimson" id="book-prev" aria-label="Previous page">←</button>
-            <div class="chapter-chips" id="chapter-chips"></div>
-            <button type="button" class="circle-arrow-crimson" id="book-next" aria-label="Next page">→</button>
-          </div>
+          <p class="vr-summary" id="verified-reviews-summary"></p>
         </div>
+        <div class="vr-grid" id="verified-reviews-grid"></div>
       </div>
-
-    </section>
-
-    <!-- 8. TADKA & DUM WIPE -->
-    <section id="fire-steam" class="fire-steam-section">
-      <div class="outlined-marquee top" aria-hidden="true">
-        <span>TADKA &amp; DUM · FRESH ROTI · PURE GHEE · TADKA &amp; DUM · FRESH ROTI · PURE GHEE ·</span>
-      </div>
-
-      <div class="wipe-frame" id="wipe-frame">
-        <!-- Base layer: DUM -->
-        <div class="wipe-layer wipe-steam">
-          <canvas id="steam-canvas" class="station-canvas" aria-hidden="true"></canvas>
-          <div class="station-content right">
-            <div class="station-num">03</div>
-            <div class="station-title">DUM</div>
-            <div class="station-sub">SLOW-COOKED, WARM &amp; SOFT</div>
-          </div>
-        </div>
-
-        <!-- Clipped layer: TADKA -->
-        <div class="wipe-layer wipe-fire" id="wipe-fire-layer">
-          <canvas id="fire-canvas" class="station-canvas" aria-hidden="true"></canvas>
-          <div class="station-content left">
-            <div class="station-num">02</div>
-            <div class="station-title">TADKA</div>
-            <div class="station-sub">SPICES &amp; PURE GHEE, FRESH</div>
-          </div>
-        </div>
-
-        <!-- Center callout -->
-        <div class="wipe-center-cta">
-          <h2>SMALL BATCH.<br /><span class="text-gold">SEALED HOT.</span></h2>
-          <p>Cooked fresh to order and dispatched in insulated packs.</p>
-          <a href="#booking" class="btn-cta-gold">ORDER FOR DELIVERY →</a>
-        </div>
-
-        <!-- Corner catering card -->
-        <div class="seat-3d-card">
-          <span class="seat-3d-kicker">EVENTS &amp; OFFICES</span>
-          <strong>Order catering trays</strong>
-          <button type="button" class="btn-explore-venue" id="explore-venue-btn">SERVICE OPTIONS →</button>
-        </div>
-
-        <!-- Wipe divider line -->
-        <div class="wipe-divider" id="wipe-divider" role="slider" aria-label="Wipe between Tadka and Dum stations" aria-valuemin="5" aria-valuemax="95" aria-valuenow="35" tabindex="0"></div>
-      </div>
-
-      <div class="outlined-marquee bottom" aria-hidden="true">
-        <span>FRESH TADKA · MADE TO ORDER · HAND ROLLED · FRESH TADKA · MADE TO ORDER ·</span>
-      </div>
-
-    </section>
-
-    <!-- 9. EVERY NIGHT HAS A MOOD -->
-    <section id="nights" class="nights-section">
-      <div class="nights-card">
-        <div class="nights-header">
-          <span class="eyebrow-gold">DAILY MEAL SCHEDULE</span>
-          <h2>EVERY DAY HAS A SPECIAL.</h2>
-        </div>
-
-        <div class="nights-marquee-wrap" id="nights-marquee-wrap">
-          <div class="nights-track" id="nights-track"></div>
-        </div>
-      </div>
-
     </section>
 
     <!-- 5. FROM THE SPICE JAR TO YOUR TABLE (SCROLL-LINKED JOURNEY) -->
@@ -476,20 +390,6 @@
             </div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Verified Customer Reviews (hidden until real approved reviews exist) -->
-    <section id="verified-reviews-section" class="vr-section" hidden>
-      <div class="vr-inner">
-        <div class="vr-head">
-          <div>
-            <span class="eyebrow-crimson">— VERIFIED BUYERS ONLY</span>
-            <h2 class="section-title-crimson left">WHAT OUR <span class="text-gold">CUSTOMERS SAY</span></h2>
-          </div>
-          <p class="vr-summary" id="verified-reviews-summary"></p>
-        </div>
-        <div class="vr-grid" id="verified-reviews-grid"></div>
       </div>
     </section>
 
@@ -641,6 +541,106 @@
       </div>
 
     </section>
+    <!-- 4. DINING AT MOM'S KITCHEN -->
+    <section id="dining" class="dining-section">
+      <div class="section-header-center">
+        <span class="eyebrow-muted">— COOKED FRESH DAILY —</span>
+        <h2 class="section-title-crimson">INSIDE MOM'S CLOUD KITCHEN</h2>
+        <p class="section-sub-muted">Seed-oil-free homestyle cooking, pure ghee, and tamper-proof sealed delivery.</p>
+      </div>
+      <div class="dining-strips" id="dining-strips"></div>
+    </section>
+
+    <!-- 7. THE MENU BOOK (SCROLL-DRIVEN 3D PAGE TURNS) -->
+    <section id="menu" class="menu-book-section">
+      <div class="menu-pin-outer" id="menu-pin-outer">
+        <div class="menu-pin-sticky">
+          <div class="section-header-center">
+            <span class="eyebrow-muted">— THE MENU —</span>
+            <h2 class="section-title-crimson">OPEN THE <span class="text-gold">BOOK</span></h2>
+          </div>
+
+          <div class="book-stage">
+            <div class="book-3d" id="book-3d"></div>
+            <div class="book-bookmark" aria-hidden="true"></div>
+          </div>
+
+          <div class="book-controls">
+            <button type="button" class="circle-arrow-crimson" id="book-prev" aria-label="Previous page">←</button>
+            <div class="chapter-chips" id="chapter-chips"></div>
+            <button type="button" class="circle-arrow-crimson" id="book-next" aria-label="Next page">→</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 8. TADKA & DUM WIPE -->
+    <section id="fire-steam" class="fire-steam-section">
+      <div class="outlined-marquee top" aria-hidden="true">
+        <span>TADKA &amp; DUM · FRESH ROTI · PURE GHEE · TADKA &amp; DUM · FRESH ROTI · PURE GHEE ·</span>
+      </div>
+
+      <div class="wipe-frame" id="wipe-frame">
+        <!-- Base layer: DUM -->
+        <div class="wipe-layer wipe-steam">
+          <canvas id="steam-canvas" class="station-canvas" aria-hidden="true"></canvas>
+          <div class="station-content right">
+            <div class="station-num">03</div>
+            <div class="station-title">DUM</div>
+            <div class="station-sub">SLOW-COOKED, WARM &amp; SOFT</div>
+          </div>
+        </div>
+
+        <!-- Clipped layer: TADKA -->
+        <div class="wipe-layer wipe-fire" id="wipe-fire-layer">
+          <canvas id="fire-canvas" class="station-canvas" aria-hidden="true"></canvas>
+          <div class="station-content left">
+            <div class="station-num">02</div>
+            <div class="station-title">TADKA</div>
+            <div class="station-sub">SPICES &amp; PURE GHEE, FRESH</div>
+          </div>
+        </div>
+
+        <!-- Center callout -->
+        <div class="wipe-center-cta">
+          <h2>SMALL BATCH.<br /><span class="text-gold">SEALED HOT.</span></h2>
+          <p>Cooked fresh to order and dispatched in insulated packs.</p>
+          <a href="#booking" class="btn-cta-gold">ORDER FOR DELIVERY →</a>
+        </div>
+
+        <!-- Corner catering card -->
+        <div class="seat-3d-card">
+          <span class="seat-3d-kicker">EVENTS &amp; OFFICES</span>
+          <strong>Order catering trays</strong>
+          <button type="button" class="btn-explore-venue" id="explore-venue-btn">SERVICE OPTIONS →</button>
+        </div>
+
+        <!-- Wipe divider line -->
+        <div class="wipe-divider" id="wipe-divider" role="slider" aria-label="Wipe between Tadka and Dum stations" aria-valuemin="5" aria-valuemax="95" aria-valuenow="35" tabindex="0"></div>
+      </div>
+
+      <div class="outlined-marquee bottom" aria-hidden="true">
+        <span>FRESH TADKA · MADE TO ORDER · HAND ROLLED · FRESH TADKA · MADE TO ORDER ·</span>
+      </div>
+
+    </section>
+
+    <!-- 9. EVERY NIGHT HAS A MOOD -->
+    <section id="nights" class="nights-section">
+      <div class="nights-card">
+        <div class="nights-header">
+          <span class="eyebrow-gold">DAILY MEAL SCHEDULE</span>
+          <h2>EVERY DAY HAS A SPECIAL.</h2>
+        </div>
+
+        <div class="nights-marquee-wrap" id="nights-marquee-wrap">
+          <div class="nights-track" id="nights-track"></div>
+        </div>
+      </div>
+
+    </section>
+
   </main>
 
   <!-- 3D Venue Seat Picker Modal -->
