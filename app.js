@@ -2423,6 +2423,10 @@
       wrap.prepend(pill);
     }
     const sync = () => {
+      // Re-attach pill if the container was re-rendered via innerHTML = "" (e.g., #hero-cat-pills)
+      if (!wrap.contains(pill)) {
+        wrap.prepend(pill);
+      }
       if (disableOnMobile && window.innerWidth <= 768) {
         pill.style.opacity = "0";
         return;

@@ -115,12 +115,11 @@ async function prefillCheckoutFromProfile(user) {
     if (notesInput && !notesInput.value.trim() && profile.preferences?.cookingNote) {
       notesInput.value = profile.preferences.cookingNote;
     }
-    // Sync filled heart icons across the menu once Firestore profile loads
+    // Sync filled heart icons across the menu once Firestore profile loads (preserve Liquid Heart SVG!)
     const favSet = new Set(profile.favourites || []);
     document.querySelectorAll(".btn-fav[data-fav-id]").forEach((btn) => {
       const on = favSet.has(btn.dataset.favId);
       btn.classList.toggle("is-fav", on);
-      btn.textContent = on ? "♥" : "♡";
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
   } catch {}
