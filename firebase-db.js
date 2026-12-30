@@ -27,6 +27,16 @@ function getDb() {
   return getFirestore(app);
 }
 
+const inFlight = new Map();
+function dedupe(key, fn) {
+  if (inFlight.has(key)) return inFlight.get(key);
+  const p = Promise.resolve()
+    .then(fn)
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
 export async function loadUserProfile(uid, fallbackUser = {}) {
   const cacheKey = `mk_profile_${uid}`;
   const defaults = {
@@ -189,21 +199,23 @@ export async function updateOrderPaymentStatusInFirestore(firestoreId, paymentSt
 }
 
 export async function loadSiteConfigFromFirestore() {
-  const db = getDb();
-  if (!db) return null;
-  try {
-    const snap = await getDoc(doc(db, "config", "site"));
-    if (!snap.exists()) return null;
-    const payload = snap.data() || {};
-    if (!payload.data || typeof payload.data !== "object") return null;
-    return {
-      data: payload.data,
-      version: String(payload.version || payload.updatedAt?.toMillis?.() || ""),
-    };
-  } catch (err) {
-    console.warn("Firestore site config read skipped:", err.message);
-    return null;
-  }
+  return dedupe("config:site", async () => {
+    const db = getDb();
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, "config", "site"));
+      if (!snap.exists()) return null;
+      const payload = snap.data() || {};
+      if (!payload.data || typeof payload.data !== "object") return null;
+      return {
+        data: payload.data,
+        version: String(payload.version || payload.updatedAt?.toMillis?.() || ""),
+      };
+    } catch (err) {
+      console.warn("Firestore site config read skipped:", err.message);
+      return null;
+    }
+  });
 }
 
 export async function saveSiteConfigToFirestore(siteData) {
@@ -315,22 +327,24 @@ export async function fetchMyReviews(uid) {
 }
 
 export async function fetchApprovedReviews() {
-  const db = getDb();
-  if (!db) return [];
-  try {
-    const q = query(collection(db, "reviews"), where("status", "==", "approved"));
-    const snap = await getDocs(q);
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    list.sort((a, b) => {
-      const ta = a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0;
-      const tb = b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0;
-      return tb - ta;
-    });
-    return list;
-  } catch (err) {
-    console.warn("Firestore approved reviews read skipped:", err.message);
-    return [];
-  }
+  return dedupe("reviews:approved", async () => {
+    const db = getDb();
+    if (!db) return [];
+    try {
+      const q = query(collection(db, "reviews"), where("status", "==", "approved"));
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => {
+        const ta = a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0;
+        const tb = b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0;
+        return tb - ta;
+      });
+      return list;
+    } catch (err) {
+      console.warn("Firestore approved reviews read skipped:", err.message);
+      return [];
+    }
+  });
 }
 
 export async function fetchAllReviewsAdmin() {

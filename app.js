@@ -2,6 +2,17 @@
   const DATA = window.SITE_DATA;
   if (!DATA) return;
 
+  // O(1) Dish Indexes (built once instead of repeated linear .find() scans)
+  const dishById = new Map();
+  const dishByName = new Map();
+  (DATA.signatureDishes || []).forEach((d) => {
+    if (d && d.id) dishById.set(d.id, d);
+  });
+  (DATA.tableDishes || []).forEach((d) => {
+    if (d && d.id) dishById.set(d.id, d);
+    if (d && d.name) dishByName.set(String(d.name).trim().toLowerCase(), d);
+  });
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -229,7 +240,7 @@
       slot.dataset.slot = String(s);
       slot.style.left = `${x}%`;
       slot.style.top = `${y}%`;
-      slot.innerHTML = `<div class="hero-dish-plate"><img src="" alt="" loading="${s < 3 ? "eager" : "lazy"}" /></div>`;
+      slot.innerHTML = `<div class="hero-dish-plate"><img src="" alt="" loading="${s < 3 ? "eager" : "lazy"}" decoding="async" ${s === 0 ? 'fetchpriority="high"' : ""} /></div>`;
       slot.addEventListener("click", () => {
         const dIdx = Number(slot.dataset.dishIdx || 0);
         if (dIdx === currentDish) {
@@ -662,7 +673,7 @@
       row.className = "picker-item";
       row.innerHTML = `
         <div class="picker-thumb-wrap">
-          <img class="picker-thumb" src="${d.img}" alt="${d.name}" loading="lazy" />
+          <img class="picker-thumb" src="${d.img}" alt="${d.name}" loading="lazy" decoding="async" />
           ${qty > 0 ? `<span class="picker-count-pill">${qty}</span>` : ""}
         </div>
         <div class="picker-info">
@@ -798,7 +809,7 @@
 
     const { size, spots } = computePlateLayout(entries.length);
     entries.forEach(([id, qty], idx) => {
-      const dish = DATA.tableDishes.find((d) => d.id === id) || DATA.signatureDishes.find((d) => d.id === id);
+      const dish = dishById.get(id);
       if (!dish) return;
       const spot = spots[idx];
       const plate = document.createElement("div");
@@ -819,7 +830,7 @@
     let count = 0;
     const lines = [];
     Object.entries(tableOrder).forEach(([id, qty]) => {
-      const dish = DATA.tableDishes.find((d) => d.id === id) || DATA.signatureDishes.find((d) => d.id === id);
+      const dish = dishById.get(id);
       if (!dish) return;
       total += dish.price * qty;
       count += qty;
@@ -914,7 +925,7 @@
       localStorage.removeItem("mk_reorder_items");
       if (Array.isArray(reorderList)) {
         reorderList.forEach((it) => {
-          const match = DATA.tableDishes.find((d) => d.name === it.name || d.id === it.id);
+          const match = (it.id && dishById.get(it.id)) || dishByName.get(String(it.name || "").trim().toLowerCase());
           if (match) tableOrder[match.id] = (tableOrder[match.id] || 0) + (Number(it.qty) || 1);
         });
       }
@@ -1021,7 +1032,7 @@
       const qty = tableOrder[d.id] || 0;
       return `
         <div class="search-result-row">
-          <img src="${escSearch(d.img)}" alt="${escSearch(d.name)}" loading="lazy" />
+          <img src="${escSearch(d.img)}" alt="${escSearch(d.name)}" loading="lazy" decoding="async" />
           <div class="search-res-info" data-jump-dish="${escSearch(d.id)}">
             <strong>${escSearch(d.name)}</strong>
             <small>${escSearch(catLbl)} · ${escSearch(d.desc || "")}</small>
@@ -1106,7 +1117,7 @@
       card.innerHTML = `
         <div class="combo-media" style="background:${c.bg}">
           <span class="combo-badge">${c.badge}</span>
-          <img src="${c.img}" alt="${c.title}" loading="lazy" />
+          <img src="${c.img}" alt="${c.title}" loading="lazy" decoding="async" />
           <span class="combo-tag">${c.tag}</span>
           ${c.rating ? `<span class="combo-rating">${c.rating} ★${c.reviews ? ` | ${c.reviews}` : ""}</span>` : ""}
         </div>
@@ -1203,7 +1214,7 @@
       el.className = `dining-strip ${idx === openStripIndex ? "is-open" : ""}`;
       el.style.backgroundColor = s.accent;
       el.innerHTML = `
-        <img class="strip-bg-img" src="${s.img}" alt="${s.title}" loading="lazy" />
+        <img class="strip-bg-img" src="${s.img}" alt="${s.title}" loading="lazy" decoding="async" />
         <div class="strip-scrim"></div>
         <span class="strip-vertical-label">${s.label}</span>
         <div class="strip-open-content">
@@ -1273,7 +1284,7 @@
           <span class="journey-node-dot">${step.node}</span>
         </div>
         <div class="journey-photo">
-          <img src="${step.img}" alt="${step.title}" loading="lazy" />
+          <img src="${step.img}" alt="${step.title}" loading="lazy" decoding="async" />
         </div>
         <span class="journey-card-kicker">${step.kicker}</span>
         <h3>${step.title}</h3>
@@ -1416,7 +1427,7 @@
         </div>
       </div>
       <div class="offer-visual">
-        <img src="${o.img}" alt="${o.title}" loading="lazy" />
+        <img src="${o.img}" alt="${o.title}" loading="lazy" decoding="async" />
         <div class="offer-seal">
           <small>${o.badgeTop}</small>
           <strong>${o.badgeMain}</strong>
@@ -1496,7 +1507,7 @@
       back.className = "book-face back";
       back.innerHTML = `
         <div class="page-photo-box rich-plate-frame">
-          <img src="${rightCh.photo}" alt="${rightCh.title}" loading="lazy" />
+          <img src="${rightCh.photo}" alt="${rightCh.title}" loading="lazy" decoding="async" />
         </div>
         <div class="page-left-meta">
           <span class="page-left-zh">${rightCh.zh}</span>
@@ -1534,10 +1545,7 @@
     const items = ch.items || [];
     const isTwoCol = items.length > 8;
     const findDishId = (name) => {
-      const target = String(name || "").trim().toLowerCase();
-      const match = (DATA.tableDishes || []).find(
-        (d) => String(d.name || "").trim().toLowerCase() === target
-      );
+      const match = dishByName.get(String(name || "").trim().toLowerCase());
       return match ? match.id : "";
     };
     return `
@@ -1782,7 +1790,7 @@
       card.className = "night-card";
       card.innerHTML = `
         <div class="night-photo" style="background:${n.bg}">
-          <img src="${n.img}" alt="${n.title}" loading="lazy" />
+          <img src="${n.img}" alt="${n.title}" loading="lazy" decoding="async" />
           <span class="night-pill">${n.pill}</span>
         </div>
         <div class="night-bar">
@@ -1877,7 +1885,7 @@
       btn.type = "button";
       btn.className = `zone-chip ${z.id === bookingState.zoneId ? "is-active" : ""}`;
       btn.innerHTML = `
-        <img src="${z.img}" alt="${z.label}" loading="lazy" />
+        <img src="${z.img}" alt="${z.label}" loading="lazy" decoding="async" />
         <div><strong>${z.label}</strong><small>${z.sub}</small></div>
       `;
       btn.addEventListener("click", () => selectZone(z.id));
@@ -2231,7 +2239,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "craving-btn";
-    btn.innerHTML = `<img src="${c.img}" alt="${c.label}" loading="lazy" /><span>${c.label}</span>`;
+    btn.innerHTML = `<img src="${c.img}" alt="${c.label}" loading="lazy" decoding="async" /><span>${c.label}</span>`;
     btn.addEventListener("click", () => {
       if (c.href) {
         document.querySelector(c.href)?.scrollIntoView({ behavior: "smooth" });

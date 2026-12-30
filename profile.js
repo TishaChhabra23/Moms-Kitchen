@@ -14,7 +14,7 @@ import {
   submitReview,
   fetchMyReviews,
   deleteReview,
-} from "./firebase-db.js?v=20261230zh";
+} from "./firebase-db.js?v=20261230zi";
 
 const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
   String(e).trim().toLowerCase()
@@ -74,9 +74,14 @@ onAuthStateChanged(auth, async (user) => {
   const adminLink = document.getElementById("prof-admin-link");
   if (adminLink) adminLink.hidden = !isAdmin;
 
-  profile = await loadUserProfile(currentUser.uid, currentUser);
-  orders = await fetchUserOrders(currentUser.uid, currentUser.email);
-  myReviews = await fetchMyReviews(currentUser.uid);
+  const [loadedProfile, loadedOrders, loadedReviews] = await Promise.all([
+    loadUserProfile(currentUser.uid, currentUser),
+    fetchUserOrders(currentUser.uid, currentUser.email),
+    fetchMyReviews(currentUser.uid),
+  ]);
+  profile = loadedProfile;
+  orders = loadedOrders;
+  myReviews = loadedReviews;
 
   renderHeaderStats();
   switchTab(activeTab);
@@ -248,23 +253,43 @@ function renderAddressesTab() {
     toast("Address saved!");
   });
 
+  let addrBusy = false;
   contentEl.querySelectorAll("[data-set-def]").forEach((b) => {
     b.addEventListener("click", async () => {
+      if (addrBusy) return;
+      addrBusy = true;
       const idx = Number(b.dataset.setDef);
+      const prev = JSON.parse(JSON.stringify(profile.addresses || []));
       profile.addresses.forEach((a, i) => (a.isDefault = i === idx));
-      await saveUserProfile(currentUser.uid, profile);
       renderAddressesTab();
       toast("Default address updated");
+      const res = await saveUserProfile(currentUser.uid, profile);
+      addrBusy = false;
+      if (res && res.synced === false && res.error) {
+        profile.addresses = prev;
+        renderAddressesTab();
+        toast("Could not save — reverted.");
+      }
     });
   });
 
   contentEl.querySelectorAll("[data-del-addr]").forEach((b) => {
     b.addEventListener("click", async () => {
+      if (addrBusy) return;
+      addrBusy = true;
+      const prev = JSON.parse(JSON.stringify(profile.addresses || []));
       profile.addresses.splice(Number(b.dataset.delAddr), 1);
-      await saveUserProfile(currentUser.uid, profile);
       renderHeaderStats();
       renderAddressesTab();
       toast("Address removed");
+      const res = await saveUserProfile(currentUser.uid, profile);
+      addrBusy = false;
+      if (res && res.synced === false && res.error) {
+        profile.addresses = prev;
+        renderHeaderStats();
+        renderAddressesTab();
+        toast("Could not remove — reverted.");
+      }
     });
   });
 }
@@ -507,13 +532,24 @@ function renderFavouritesTab() {
     </div>
   `;
 
+  let favBusy = false;
   contentEl.querySelectorAll("[data-unfav]").forEach((b) => {
     b.addEventListener("click", async () => {
-      profile.favourites = (profile.favourites || []).filter((id) => id !== b.dataset.unfav);
-      await saveUserProfile(currentUser.uid, profile);
+      if (favBusy) return;
+      favBusy = true;
+      const prev = [...(profile.favourites || [])];
+      profile.favourites = prev.filter((id) => id !== b.dataset.unfav);
       renderHeaderStats();
       renderFavouritesTab();
       toast("Removed from favourites");
+      const res = await saveUserProfile(currentUser.uid, profile);
+      favBusy = false;
+      if (res && res.synced === false && res.error) {
+        profile.favourites = prev;
+        renderHeaderStats();
+        renderFavouritesTab();
+        toast("Could not update — reverted.");
+      }
     });
   });
 }

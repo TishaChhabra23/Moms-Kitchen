@@ -1,6 +1,9 @@
 // Displays ONLY approved verified-buyer ratings & reviews from Firestore /reviews.
 // Homepage strip stays hidden until at least 1 real approved review exists.
-import { fetchApprovedReviews } from "./firebase-db.js?v=20261230zh";
+import { fetchApprovedReviews } from "./firebase-db.js?v=20261230zi";
+
+const REVIEWS_CACHE_KEY = "mk_reviews_cache_v1";
+const REVIEWS_TTL_MS = 5 * 60 * 1000; // 5 minutes (public, non-PII approved reviews)
 
 function esc(val) {
   return String(val ?? "")
@@ -41,7 +44,7 @@ function applyDishBadges(stats) {
     }
     const label = `★ ${st.avg} (${st.count})`;
     if (existing) {
-      existing.textContent = label;
+      if (existing.textContent !== label) existing.textContent = label;
     } else {
       const badge = document.createElement("span");
       badge.className = "dish-rating-badge";
@@ -98,18 +101,70 @@ function renderHomepageReviews(reviews) {
   section.hidden = false;
 }
 
+function readCachedReviews() {
+  try {
+    const raw = localStorage.getItem(REVIEWS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+    return {
+      items: parsed.items,
+      fresh: Date.now() - Number(parsed.ts || 0) < REVIEWS_TTL_MS,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedReviews(items) {
+  try {
+    localStorage.setItem(REVIEWS_CACHE_KEY, JSON.stringify({ ts: Date.now(), items }));
+  } catch {}
+}
+
 (async () => {
-  const approved = await fetchApprovedReviews();
-  if (!approved.length) return;
+  let activeStats = {};
+  let obsAttached = false;
+  let rafQueued = false;
 
-  const stats = buildDishStats(approved);
-  renderHomepageReviews(approved);
-  applyDishBadges(stats);
+  const scheduleBadges = () => {
+    if (rafQueued) return;
+    rafQueued = true;
+    requestAnimationFrame(() => {
+      rafQueued = false;
+      applyDishBadges(activeStats);
+    });
+  };
 
-  // Re-apply badges whenever the dish picker re-renders (tabs/search)
-  const pickerEl = document.getElementById("dish-picker-list") || document.querySelector("#set-table");
-  if (pickerEl) {
-    const obs = new MutationObserver(() => applyDishBadges(stats));
-    obs.observe(pickerEl, { childList: true, subtree: true });
+  const applyAll = (list) => {
+    activeStats = buildDishStats(list);
+    renderHomepageReviews(list);
+    applyDishBadges(activeStats);
+
+    if (!obsAttached && list.length) {
+      const pickerEl = document.getElementById("dish-picker-list") || document.querySelector("#set-table");
+      if (pickerEl) {
+        obsAttached = true;
+        const obs = new MutationObserver(scheduleBadges);
+        obs.observe(pickerEl, { childList: true, subtree: true });
+      }
+    }
+  };
+
+  // 1. Show cached approved reviews instantly (if present)
+  const cached = readCachedReviews();
+  const prevSig = cached ? JSON.stringify(cached.items.map((r) => [r.id, r.rating, r.comment, r.status])) : "";
+  if (cached && cached.items.length) {
+    applyAll(cached.items);
+  }
+
+  // 2. Skip refetch only if cache is fresh (< 5 min); otherwise refetch in background
+  if (cached && cached.fresh) return;
+
+  const fresh = await fetchApprovedReviews();
+  writeCachedReviews(fresh);
+  const nextSig = JSON.stringify(fresh.map((r) => [r.id, r.rating, r.comment, r.status]));
+  if (nextSig !== prevSig) {
+    applyAll(fresh);
   }
 })();
