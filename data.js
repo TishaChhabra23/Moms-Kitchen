@@ -359,17 +359,17 @@ window.SITE_DATA = {
     },
   ],
 
-  // Expanding gallery strips for Mom's Cloud Kitchen
+  // Expanding gallery strips for Mom's Cloud Kitchen (matches all 9 menu categories)
   diningStrips: [
-    { id: "pure-veg", label: "100% PURE VEG", title: "100% Pure Veg", sub: "Dedicated vegetarian kitchen with zero cross-contamination.", img: "assets/images/veg-biryani.jpg", accent: "#1e3a20" },
-    { id: "sabzis", label: "FRESH SABZIS", title: "Fresh Sabzis", sub: "Approx. 250 g home-style portions cooked fresh every morning.", img: "assets/images/veg-shahi-paneer.jpg", accent: "#5e2114" },
+    { id: "sabzis", label: "SABZIS", title: "Fresh Sabzis", sub: "Approx. 250 g home-style portions cooked fresh every morning.", img: "assets/images/veg-shahi-paneer.jpg", accent: "#5e2114" },
     { id: "dal", label: "DAL & LEGUMES", title: "Dal & Legumes", sub: "Slow-simmered Dal Makhani, Tadka, Rajma & Punjabi Chole.", img: "assets/images/veg-dal-makhani.jpg", accent: "#4a1f16" },
     { id: "parathas", label: "PARATHAS", title: "Hand-Rolled Parathas", sub: "Whole-wheat stuffed parathas hot off the iron tawa.", img: "assets/images/veg-aloo-paratha.jpg", accent: "#3d2616" },
-    { id: "breads", label: "ROTI & POORI", title: "Roti & Breads", sub: "Soft tawa phulkas, ghee rotis, missi roti & bedmi pooris.", img: "assets/images/veg-roti-v2.jpg", accent: "#5c3314" },
-    { id: "rice", label: "RICE & BIRYANI", title: "Rice & Pulao", sub: "Long-grain basmati jeera rice, pulao & veg biryani.", img: "assets/images/veg-biryani.jpg", accent: "#263320" },
+    { id: "breads", label: "ROTI & BREADS", title: "Roti & Breads", sub: "Soft tawa phulkas, ghee rotis, missi roti & bedmi pooris.", img: "assets/images/veg-roti-v2.jpg", accent: "#5c3314" },
+    { id: "rice", label: "RICE", title: "Rice & Pulao", sub: "Long-grain basmati jeera rice, pulao & veg biryani.", img: "assets/images/veg-biryani.jpg", accent: "#263320" },
     { id: "breakfast", label: "BREAKFAST", title: "Morning Breakfast", sub: "Aloo Poori, Bedmi Poori, Poha, Besan Cheela & Bread Pakora.", img: "assets/images/veg-poori-aloo.jpg", accent: "#6e380e" },
-    { id: "snacks", label: "EVENING SNACKS", title: "Evening Snacks", sub: "Crisp Samosa, Tikki, Pakoras, Dahi Bhalla & Pav Bhaji.", img: "assets/images/veg-pav-bhaji.jpg", accent: "#5e1518" },
-    { id: "sweets", label: "HOMEMADE SWEETS", title: "Homemade Sweets", sub: "Gulab Jamun, Gajar Halwa, Suji Halwa, Kheer & Rasmalai.", img: "assets/images/veg-gulab-jamun.jpg", accent: "#6b2b10" },
+    { id: "snacks", label: "SNACKS", title: "Evening Snacks", sub: "Crisp Samosa, Tikki, Pakoras, Dahi Bhalla & Pav Bhaji.", img: "assets/images/veg-pav-bhaji.jpg", accent: "#5e1518" },
+    { id: "sweets", label: "SWEETS", title: "Homemade Sweets", sub: "Gulab Jamun, Gajar Halwa, Suji Halwa, Kheer & Rasmalai.", img: "assets/images/veg-gulab-jamun.jpg", accent: "#6b2b10" },
+    { id: "combos", label: "MEAL COMBOS", title: "Meal Combos", sub: "Complete homestyle thalis & value combos packed hot to travel.", img: "assets/images/veg-thali.jpg", accent: "#4f1a12" },
   ],
 
   // Section 5: From the spice jar to your table (6 steps)
