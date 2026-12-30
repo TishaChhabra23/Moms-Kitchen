@@ -208,6 +208,58 @@ function toPublicImageUrl(imgPath) {
   return `${STOREFRONT_URL}/${s.replace(/^\/+/, "")}`;
 }
 
+// Horizontal swipeable WhatsApp Carousel Slider (2-10 cards with image + "Order now" CTA URL)
+function buildDishCarouselPayload(dishes, bodyText = "Swipe left to browse — tap Order now on any dish!") {
+  const cards = dishes.slice(0, 10).map((dish, idx) => {
+    const id = dish.id || "";
+    const url = id
+      ? `${STOREFRONT_URL}/?dish=${encodeURIComponent(id)}#set-table`
+      : `${STOREFRONT_URL}/#set-table`;
+    const desc = String(dish.desc || "100% Pure Veg • Cooked fresh to order").slice(0, 100);
+    return {
+      card_index: idx,
+      type: "cta_url",
+      header: {
+        type: "image",
+        image: { link: toPublicImageUrl(dish.img) },
+      },
+      body: {
+        text: `*${dish.name}* — ₹${dish.price}\n${desc}`,
+      },
+      action: {
+        name: "cta_url",
+        parameters: {
+          display_text: "Order now",
+          url,
+        },
+      },
+    };
+  });
+
+  return {
+    type: "interactive",
+    interactive: {
+      type: "carousel",
+      body: { text: bodyText },
+      action: { cards },
+    },
+  };
+}
+
+// Sends dishes as a horizontal swipeable carousel slider (falls back gracefully to vertical cards if needed)
+async function sendDishCards(to, dishes, bodyText) {
+  if (!Array.isArray(dishes) || !dishes.length) return { ok: true };
+  if (dishes.length >= 2) {
+    const res = await sendWhatsAppMessage(to, buildDishCarouselPayload(dishes, bodyText));
+    if (res?.ok) return res;
+    console.warn("Carousel send failed, falling back to individual cards:", res?.status);
+  }
+  for (const dish of dishes) {
+    await sendWhatsAppMessage(to, buildDishCtaCardPayload(dish));
+  }
+  return { ok: true };
+}
+
 // Rich WhatsApp Photo Card with "Order now" CTA URL button (opens site inside WhatsApp!)
 function buildDishCtaCardPayload(dish) {
   const id = dish.id || "";
@@ -330,17 +382,16 @@ async function handleIncomingMessage(msg, liveData) {
     });
   }
 
-  // 2. Category selected from list menu -> item list + unique photo cards with "Order now"
+  // 2. Category selected from list menu -> item list + swipeable horizontal photo slider
   if (replyId.startsWith("cat_")) {
     await sendWhatsAppMessage(from, {
       type: "text",
       text: { body: buildCategoryItemsText(replyId, liveData), preview_url: false },
     });
     const cards = getCategoryCardDishes(replyId, liveData, 5);
-    for (const dish of cards) {
-      await sendWhatsAppMessage(from, buildDishCtaCardPayload(dish));
-    }
-    return { ok: true };
+    const catMeta = (liveData?.tableCategories || []).find((c) => c.id === replyId.replace(/^cat_/, ""));
+    const catTitle = catMeta?.label || "Our Dishes";
+    return sendDishCards(from, cards, `Swipe to browse *${catTitle}* — tap *Order now* on any dish!`);
   }
 
   // 3. Interactive button taps
@@ -350,10 +401,7 @@ async function handleIncomingMessage(msg, liveData) {
 
   if (replyId === "btn_specials" || /\b(special|combo|thali|offer|today)\b/.test(textBody)) {
     const featured = getFeaturedDishesForSpecials(liveData);
-    for (const dish of featured) {
-      await sendWhatsAppMessage(from, buildDishCtaCardPayload(dish));
-    }
-    return { ok: true };
+    return sendDishCards(from, featured, "Today's Specials at *Mom's Kitchen* — swipe & tap *Order now*!");
   }
 
   if (replyId === "btn_order" || /\b(order|buy|book|delivery|checkout)\b/.test(textBody)) {
