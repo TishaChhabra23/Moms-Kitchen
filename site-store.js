@@ -5,24 +5,101 @@
   const FB_KEY = "mk_firebase_config_override";
   const DEFAULT_COPY = JSON.parse(JSON.stringify(window.SITE_DATA || {}));
 
+  // Derives diningStrips & menuChapters automatically from tableCategories + tableDishes
+  // so adding/editing/removing a category or dish once updates EVERY section on the site.
+  const STRIP_ACCENTS = ["#5e2114", "#4a1f16", "#3d2616", "#5c3314", "#263320", "#6e380e", "#5e1518", "#6b2b10", "#4f1a12"];
+  function syncCatalog(target) {
+    if (!target || !Array.isArray(target.tableCategories) || !Array.isArray(target.tableDishes)) return target;
+    const cats = target.tableCategories;
+    const dishes = target.tableDishes;
+
+    const stripLookup = new Map();
+    [...(DEFAULT_COPY.diningStrips || []), ...(target.diningStrips || [])].forEach((s) => {
+      if (s && s.id) stripLookup.set(s.id, s);
+    });
+    const chapterLookup = new Map();
+    [...(DEFAULT_COPY.menuChapters || []), ...(target.menuChapters || [])].forEach((ch) => {
+      if (ch && ch.id) chapterLookup.set(ch.id, ch);
+    });
+
+    // 1. Inside Mom's Cloud Kitchen strips -> exact match to tableCategories
+    target.diningStrips = cats.map((c, idx) => {
+      const catDishes = dishes.filter((d) => d.category === c.id);
+      const existing = stripLookup.get(c.id);
+      if (existing) {
+        return {
+          ...existing,
+          id: c.id,
+          label: c.label || existing.label,
+        };
+      }
+      return {
+        id: c.id,
+        label: String(c.label || c.id).toUpperCase(),
+        title: c.label || c.id,
+        sub: catDishes.length
+          ? `${catDishes.length} fresh homestyle ${catDishes.length === 1 ? "dish" : "dishes"} made to order.`
+          : "Fresh homestyle dishes cooked daily.",
+        img: catDishes[0]?.img || "assets/images/veg-thali.jpg",
+        accent: STRIP_ACCENTS[idx % STRIP_ACCENTS.length],
+      };
+    });
+
+    // 2. Open the Book chapters -> [cover, ...non-empty tableCategories] with live items
+    const coverCh = chapterLookup.get("cover") || {
+      id: "cover",
+      chip: "COVER",
+      title: target.brand?.name || "MOM'S KITCHEN",
+      subtitle: "Home-Style Cloud Kitchen · Gurugram",
+      photo: "assets/images/veg-thali.jpg",
+      items: [],
+    };
+    const autoChapters = cats
+      .map((c) => {
+        const catDishes = dishes.filter((d) => d.category === c.id);
+        if (!catDishes.length) return null;
+        const existing = chapterLookup.get(c.id);
+        return {
+          id: c.id,
+          chip: String(c.label || c.id).toUpperCase(),
+          title: existing?.title || c.label || c.id,
+          subtitle: existing?.subtitle || "Fresh homestyle dishes cooked to order.",
+          note: existing?.note || "",
+          photo: existing?.photo || catDishes[0]?.img || "assets/images/veg-thali.jpg",
+          items: catDishes.map((d) => ({
+            name: d.name,
+            price: `₹${d.price}`,
+            desc: d.desc || "",
+            veg: d.veg !== false,
+          })),
+        };
+      })
+      .filter(Boolean);
+
+    target.menuChapters = [coverCh, ...autoChapters];
+    return target;
+  }
+
   window.MK_STORE = {
     DATA_KEY,
     FB_KEY,
     ORDERS_KEY: "mk_orders",
     USER_KEY: "mk_auth_user",
+    syncCatalog,
     getDefaults() {
-      return JSON.parse(JSON.stringify(DEFAULT_COPY));
+      return syncCatalog(JSON.parse(JSON.stringify(DEFAULT_COPY)));
     },
     getData() {
       try {
         const raw = localStorage.getItem(DATA_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) return syncCatalog(JSON.parse(raw));
       } catch (e) {
         console.warn("Could not read saved site data:", e);
       }
       return this.getDefaults();
     },
     saveData(newData) {
+      syncCatalog(newData);
       localStorage.setItem(DATA_KEY, JSON.stringify(newData));
     },
     resetData() {
@@ -79,6 +156,7 @@
         window.SITE_DATA = Object.assign({}, window.SITE_DATA, parsed);
       }
     }
+    syncCatalog(window.SITE_DATA);
   } catch (e) {
     console.warn("Override merge skipped:", e);
   }

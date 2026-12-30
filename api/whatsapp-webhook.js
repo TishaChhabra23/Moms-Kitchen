@@ -176,11 +176,12 @@ function buildCategoryItemsText(catId, liveData) {
   if (Array.isArray(liveData?.tableDishes)) {
     const catMeta = (liveData.tableCategories || []).find((c) => c.id === cleanId);
     const items = liveData.tableDishes.filter((d) => d.category === cleanId);
+    const title = catMeta?.label || fallback?.title || cleanId.toUpperCase();
     if (items.length) {
-      const title = catMeta?.label || fallback?.title || cleanId.toUpperCase();
       const lines = items.slice(0, 18).map((d) => `• *${d.name}* — ₹${d.price}`);
       return `*${title}*\n\n${lines.join("\n")}\n\nOrder online (COD & UPI QR):\n${STOREFRONT_URL}/#set-table`;
     }
+    return `*${title}*\n\nNo dishes are currently available in this category.\n\nBrowse our live menu:\n${STOREFRONT_URL}/#set-table`;
   }
   if (fallback) {
     return `*${fallback.title}*\n\n${fallback.sample}\n\nFull menu & order online:\n${STOREFRONT_URL}/#set-table`;
