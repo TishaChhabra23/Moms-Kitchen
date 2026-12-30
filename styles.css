@@ -5983,3 +5983,178 @@ img {
   color: #6e5a54;
   font-weight: 600;
 }
+
+/* ---------- DEDICATED MENU PAGE (menu.html) ---------- */
+.menu-page-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 132px 24px 72px;
+  text-align: center;
+  color: #fffaf0;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 184, 0, 0.16) 0%, rgba(255, 184, 0, 0) 48%),
+    repeating-linear-gradient(45deg, rgba(255, 184, 0, 0.032) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, rgba(255, 184, 0, 0.032) 0 1px, transparent 1px 22px),
+    radial-gradient(circle at 50% 0%, #861124 0%, #580614 52%, #2e0209 100%);
+}
+.menu-page-hero-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.mph-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #ffd566;
+  margin-bottom: 14px;
+}
+.menu-page-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(46px, 7vw, 76px);
+  line-height: 0.96;
+  margin: 0 0 16px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.mph-sub {
+  max-width: 600px;
+  margin: 0 auto 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 250, 240, 0.88);
+}
+.mph-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.mph-pills span {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 184, 0, 0.42);
+  background: rgba(255, 184, 0, 0.1);
+  color: #ffe299;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  align-items: center;
+}
+.mph-ghost-btn {
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  color: #ffffff !important;
+  background: transparent !important;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 22px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.mph-ghost-btn:hover {
+  border-color: #ffb800 !important;
+  color: #ffb800 !important;
+}
+
+.menu-order-cta {
+  padding: 20px 24px 70px;
+  background: var(--white);
+}
+.menu-order-cta-card {
+  max-width: 1140px;
+  margin: 0 auto;
+  border-radius: 24px;
+  padding: 36px 40px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 184, 0, 0.18) 0%, transparent 45%),
+    linear-gradient(135deg, #6e0819 0%, #3d030d 100%);
+  color: #fffaf0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  box-shadow: 0 24px 56px rgba(45, 10, 14, 0.22);
+}
+.menu-order-cta-card h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 40px);
+  margin: 6px 0 8px;
+  line-height: 1.02;
+}
+.menu-order-cta-card p {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 250, 240, 0.85);
+}
+.moc-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.menu-standalone-page .search-result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(92, 14, 20, 0.08);
+}
+.menu-standalone-page .search-result-row img {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.menu-standalone-page .sr-info {
+  flex: 1;
+  min-width: 0;
+}
+.menu-standalone-page .sr-info strong {
+  display: block;
+  font-size: 13px;
+  color: #440c16;
+}
+.menu-standalone-page .sr-info small {
+  display: block;
+  font-size: 11px;
+  color: #6e5a54;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-standalone-page .sr-price {
+  font-size: 13px;
+  font-weight: 800;
+  color: #b80f2d;
+}
+.menu-standalone-page .sr-add-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1.5px solid #b80f2d;
+  background: #fff;
+  color: #b80f2d;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.menu-standalone-page .sr-add-btn:hover {
+  background: #b80f2d;
+  color: #fff;
+}

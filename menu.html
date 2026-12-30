@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Book — Mom's Kitchen</title>
+  <meta name="description" content="Explore Mom's Kitchen full 100% pure vegetarian menu book, fresh homestyle categories, and add dishes straight to your cart." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%235c0e14'/%3E%3Ctext x='32' y='42' font-family='Impact,sans-serif' font-size='28' text-anchor='middle' fill='%23ffb800'%3EMK%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261231a" />
+</head>
+<body class="menu-standalone-page">
+  <!-- Floating Pill Navigation -->
+  <header class="site-nav-wrap">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="index.html#hero" class="nav-brand" aria-label="Mom's Kitchen Home">
+        <span class="brand-badge">
+          <span class="brand-small">MOM'S</span>
+          <span class="brand-main">KITCHEN</span>
+        </span>
+      </a>
+
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html#hero" class="nav-pill" data-nav="hero">HOME</a></li>
+        <li><a href="menu.html" class="nav-pill is-active" data-nav="menu" aria-current="page">MENU</a></li>
+        <li><a href="index.html#journey" class="nav-pill" data-nav="journey">JOURNEY</a></li>
+        <li><a href="index.html#kitchen" class="nav-pill" data-nav="kitchen">COMBOS</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="nav-search-btn" id="nav-search-btn" aria-label="Search dishes" title="Search menu (/)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <div class="notif-menu-wrap">
+          <button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications" aria-expanded="false" aria-haspopup="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notif-badge" id="notif-badge" hidden>0</span>
+          </button>
+          <div class="notif-dropdown" id="notif-dropdown" hidden>
+            <div class="notif-head">
+              <strong>Notifications</strong>
+              <button type="button" id="notif-mark-read" class="notif-mark-read">Mark all read</button>
+            </div>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+        </div>
+        <div class="auth-menu-wrap">
+          <button type="button" class="btn-outline-gold auth-nav-btn" id="auth-nav-btn">
+            <span>SIGN IN</span>
+          </button>
+          <div class="profile-dropdown" id="profile-dropdown" hidden>
+            <div class="dd-user-info" id="dd-user-info"></div>
+            <a href="profile.html#profile" class="dd-item">My Profile</a>
+            <a href="profile.html#orders" class="dd-item">Order History</a>
+            <a href="profile.html#favourites" class="dd-item">Favourite Dishes</a>
+            <a href="admin.html" class="dd-item dd-admin" id="dd-admin-link" hidden>Admin Studio ↗</a>
+            <button type="button" class="dd-item dd-signout" id="dd-signout-btn">Sign Out</button>
+          </div>
+        </div>
+        <a href="index.html#booking" class="nav-cart-btn" id="nav-cart-btn" aria-label="View cart & checkout" title="Your Cart">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="nav-cart-badge" id="nav-cart-badge" hidden>0</span>
+        </a>
+        <button type="button" class="nav-burger" id="nav-burger" aria-label="Toggle navigation" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Rich Editorial Hero Banner -->
+    <section class="menu-page-hero">
+      <div class="menu-page-hero-inner">
+        <span class="mph-kicker">✦ शुद्ध शाकाहारी · COOKED FRESH DAILY IN GURUGRAM ✦</span>
+        <h1>EXPLORE OUR <span class="text-gold">MENU</span></h1>
+        <p class="mph-sub">Every dish is prepared fresh in small batches with pure ghee, whole spices, and homestyle care. Flip through our Menu Book below and tap <strong>+</strong> to add dishes straight to your cart.</p>
+        <div class="mph-pills">
+          <span id="menu-stat-dishes">61 Pure-Veg Dishes</span>
+          <span id="menu-stat-cats">9 Categories</span>
+          <span>Hot Sealed Delivery</span>
+          <span>COD &amp; UPI QR</span>
+        </div>
+        <div class="mph-actions">
+          <a href="#menu" class="btn-cta-gold"><span>OPEN MENU BOOK</span><span class="arrow-circle">↓</span></a>
+          <a href="index.html#set-table" class="btn-outline-dark mph-ghost-btn">BUILD YOUR TABLE →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Crimson Section Divider Ribbon -->
+    <div class="section-ribbon" aria-hidden="true">
+      <div class="section-ribbon-track" id="mid-ticker-track">
+        <span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span><span>SEED-OIL-FREE COOKING</span><span>◆</span><span>HOT SEALED DELIVERY</span><span>◆</span><span>FRESH HOME-STYLE MEALS</span><span>◆</span><span>PARTY &amp; BULK CATERING</span><span>◆</span>
+      </div>
+    </div>
+
+    <!-- Interactive Menu Book -->
+    <section id="menu" class="menu-book-section">
+      <div class="menu-pin-outer" id="menu-pin-outer">
+        <div class="menu-pin-sticky">
+          <div class="section-header-center">
+            <span class="eyebrow-muted">— THE MENU —</span>
+            <h2 class="section-title-crimson">OPEN THE <span class="text-gold">BOOK</span></h2>
+            <p class="section-sub-muted">Hover over the book and scroll (or use arrows &amp; tabs) to flip through every chapter.</p>
+          </div>
+
+          <div class="book-stage">
+            <div class="book-3d" id="book-3d"></div>
+            <div class="book-bookmark" aria-hidden="true"></div>
+          </div>
+
+          <div class="book-controls">
+            <button type="button" class="circle-arrow-crimson" id="book-prev" aria-label="Previous page">←</button>
+            <div class="chapter-chips" id="chapter-chips"></div>
+            <button type="button" class="circle-arrow-crimson" id="book-next" aria-label="Next page">→</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inside Mom's Cloud Kitchen (9 Category Accordion Strips) -->
+    <section id="dining" class="dining-section">
+      <div class="section-header-center">
+        <span class="eyebrow-muted">— COOKED FRESH DAILY —</span>
+        <h2 class="section-title-crimson">INSIDE MOM'S CLOUD KITCHEN</h2>
+        <p class="section-sub-muted">Seed-oil-free homestyle cooking, pure ghee, and tamper-proof sealed delivery.</p>
+      </div>
+      <div class="dining-strips" id="dining-strips"></div>
+    </section>
+
+    <!-- Ready to Order CTA Strip -->
+    <section class="menu-order-cta">
+      <div class="menu-order-cta-card">
+        <div>
+          <span class="eyebrow-gold">— READY TO EAT?</span>
+          <h2>FRESH FROM OUR TAWA TO YOUR DOOR</h2>
+          <p id="menu-cart-summary">Your cart is empty — tap + beside any dish in the book above to add it.</p>
+        </div>
+        <div class="moc-actions">
+          <a href="index.html#booking" class="btn-cta-gold"><span>PROCEED TO CHECKOUT</span><span class="arrow-circle">→</span></a>
+          <a href="index.html#set-table" class="btn-outline-dark mph-ghost-btn">SET YOUR TABLE</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Crimson Footer Card -->
+  <section class="site-footer-wrap">
+    <div class="site-footer-card">
+      <div class="footer-top-row">
+        <div class="footer-headline">
+          <span>Homestyle Meals,</span>
+          <strong>Delivered Hot.</strong>
+        </div>
+        <div class="footer-brand-mark">
+          <span class="brand-small">MOM'S</span>
+          <span class="brand-main">KITCHEN</span>
+          <small>CLOUD KITCHEN</small>
+        </div>
+      </div>
+
+      <div class="footer-cols">
+        <div>
+          <small>EXPLORE</small>
+          <a href="index.html#hero">Home</a>
+          <a href="menu.html">Menu book</a>
+          <a href="index.html#journey">Our journey</a>
+          <a href="index.html#offers">Offers</a>
+        </div>
+        <div>
+          <small>ORDERING</small>
+          <a href="index.html#booking">Place an order</a>
+          <a href="privacy.html">Privacy policy</a>
+          <a href="terms.html">Terms of service</a>
+          <a href="refund.html">Refund policy</a>
+          <a href="cookies.html">Cookie policy</a>
+          <button type="button" id="open-cookie-prefs-btn" style="background:none;border:none;padding:0;color:rgba(255,255,255,0.82);font:inherit;font-size:13px;cursor:pointer;text-align:left;text-decoration:underline;">Cookie preferences</button>
+        </div>
+        <div>
+          <small>FIND US</small>
+          <p>Gurugram, Haryana<br />India</p>
+          <p>hello@momskitchen.in · +91 93365 01063</p>
+        </div>
+        <div>
+          <small>HOURS</small>
+          <p>Mon · Closed</p>
+          <p>Tue–Thu · 8:30 AM – 10:30 PM</p>
+          <p>Fri–Sat · 8:30 AM – 11:00 PM</p>
+          <p>Sun · 8:30 AM – 10:30 PM</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <span>© 2026 Mom's Kitchen · Pure Veg Cloud Kitchen. All rights reserved.</span>
+        <span>Fresh homestyle meals · Delivered hot</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Google Sign-In Modal -->
+  <div class="dish-modal" id="auth-modal" hidden>
+    <div class="dish-modal-backdrop" id="auth-modal-close"></div>
+    <div class="venue-modal-card auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <button type="button" class="modal-close-btn" id="auth-modal-x" aria-label="Close sign in dialog">✕</button>
+      <span class="eyebrow-gold">SECURE CHECKOUT · FIREBASE AUTH</span>
+      <h3 id="auth-modal-title">SIGN IN WITH GOOGLE</h3>
+      <p class="venue-sub">Please register or sign in with your Google account to confirm and place your final order.</p>
+      <button type="button" class="btn-google-signin" id="google-signin-btn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.4H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.6-5 6.8-5z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <p class="auth-modal-error" id="auth-modal-error" role="alert"></p>
+      <div class="firebase-setup-note" id="firebase-setup-note" hidden></div>
+    </div>
+  </div>
+
+  <!-- Global Dish Search Modal -->
+  <div class="dish-modal search-modal" id="search-modal" hidden>
+    <div class="dish-modal-backdrop" id="search-modal-close"></div>
+    <div class="search-modal-card" role="dialog" aria-modal="true" aria-labelledby="search-modal-label">
+      <div class="search-modal-head">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <label id="search-modal-label" for="global-search-input" class="sr-only">Search menu dishes</label>
+        <input id="global-search-input" type="search" placeholder="Search paneer, paratha, biryani, thali..." autocomplete="off" />
+        <button type="button" class="search-modal-x" id="search-modal-x" aria-label="Close search">✕</button>
+      </div>
+      <div class="search-quick-chips" id="search-quick-chips">
+        <button type="button" data-q="Paneer">Paneer</button>
+        <button type="button" data-q="Paratha">Paratha</button>
+        <button type="button" data-q="Dal">Dal</button>
+        <button type="button" data-q="Biryani">Biryani</button>
+        <button type="button" data-q="Thali">Thali</button>
+        <button type="button" data-q="Sweet">Sweet</button>
+      </div>
+      <div class="search-results-list" id="global-search-results"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sticky Marquee Ticker -->
+  <footer class="bottom-ticker" aria-label="Restaurant highlights">
+    <div class="ticker-track" id="bottom-ticker-track"></div>
+  </footer>
+
+  <script src="data.js?v=20261230ze"></script>
+  <script src="firebase-config.js?v=20261229s"></script>
+  <script src="site-store.js?v=20261230zj"></script>
+  <script src="menu-page.js?v=20261231a"></script>
+  <script type="module" src="auth.js?v=20261230x"></script>
+  <script type="module" src="site-sync.js?v=20261230h"></script>
+  <script src="consent.js?v=20261230y" defer></script>
+</body>
+</html>
