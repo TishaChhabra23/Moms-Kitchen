@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261230u" />
+  <link rel="stylesheet" href="styles.css?v=20261230v" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -43,6 +43,12 @@
       </ul>
 
       <div class="nav-actions">
+        <button type="button" class="nav-search-btn" id="nav-search-btn" aria-label="Search dishes" title="Search menu (/)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
         <div class="notif-menu-wrap">
           <button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications" aria-expanded="false" aria-haspopup="true">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -241,6 +247,14 @@
 
         <div class="dish-picker-col">
           <h2 class="section-heading-condensed">SET YOUR OWN<br /><span>TABLE</span></h2>
+          <div class="inline-search-wrap" id="inline-search-wrap">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="inline-menu-search" type="search" placeholder="Search 61 pure-veg dishes (e.g. paneer, paratha, dal)..." autocomplete="off" />
+            <button type="button" id="inline-search-clear" class="inline-search-clear" aria-label="Clear search" hidden>✕</button>
+          </div>
           <div class="category-tabs" id="table-tabs" role="tablist"></div>
           <div class="picker-list" id="picker-list"></div>
         </div>
@@ -708,6 +722,31 @@
     </div>
   </div>
 
+  <!-- Global Dish Search Modal (Ctrl+K or /) -->
+  <div class="dish-modal search-modal" id="search-modal" hidden>
+    <div class="dish-modal-backdrop" id="search-modal-close"></div>
+    <div class="search-modal-card" role="dialog" aria-modal="true" aria-labelledby="search-modal-label">
+      <div class="search-modal-head">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <label id="search-modal-label" for="global-search-input" class="sr-only">Search menu dishes</label>
+        <input id="global-search-input" type="search" placeholder="Search paneer, paratha, biryani, thali..." autocomplete="off" />
+        <button type="button" class="search-modal-x" id="search-modal-x" aria-label="Close search">✕</button>
+      </div>
+      <div class="search-quick-chips" id="search-quick-chips">
+        <button type="button" data-q="Paneer">Paneer</button>
+        <button type="button" data-q="Paratha">Paratha</button>
+        <button type="button" data-q="Dal">Dal</button>
+        <button type="button" data-q="Biryani">Biryani</button>
+        <button type="button" data-q="Thali">Thali</button>
+        <button type="button" data-q="Sweet">Sweet</button>
+      </div>
+      <div class="search-results-list" id="global-search-results"></div>
+    </div>
+  </div>
+
   <!-- Bottom Sticky Marquee Ticker -->
   <footer class="bottom-ticker" aria-label="Restaurant highlights">
     <div class="ticker-track" id="bottom-ticker-track"></div>
@@ -716,7 +755,7 @@
   <script src="data.js?v=20261230d"></script>
   <script src="firebase-config.js?v=20261229s"></script>
   <script src="site-store.js?v=20261229u"></script>
-  <script src="app.js?v=20261230t"></script>
+  <script src="app.js?v=20261230v"></script>
   <script type="module" src="auth.js?v=20261230t"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
 </body>

@@ -610,6 +610,7 @@
     } catch {}
   }
   let activeTableCat = DATA.tableCategories[0].id;
+  let inlineSearchQuery = "";
   const tableTabsEl = $("#table-tabs");
   const pickerListEl = $("#picker-list");
   const customPlatesEl = $("#custom-table-plates");
@@ -625,6 +626,13 @@
       btn.textContent = cat.label;
       btn.addEventListener("click", () => {
         activeTableCat = cat.id;
+        if (inlineSearchQuery) {
+          inlineSearchQuery = "";
+          const si = $("#inline-menu-search");
+          const sc = $("#inline-search-clear");
+          if (si) si.value = "";
+          if (sc) sc.hidden = true;
+        }
         renderTableTabs();
         renderPickerList();
       });
@@ -635,7 +643,19 @@
   function renderPickerList() {
     if (!pickerListEl) return;
     pickerListEl.innerHTML = "";
-    const filtered = DATA.tableDishes.filter((d) => d.category === activeTableCat);
+    const q = inlineSearchQuery.trim().toLowerCase();
+    const filtered = q
+      ? DATA.tableDishes.filter((d) =>
+          (d.name || "").toLowerCase().includes(q) ||
+          (d.desc || "").toLowerCase().includes(q) ||
+          (d.category || "").toLowerCase().includes(q)
+        )
+      : DATA.tableDishes.filter((d) => d.category === activeTableCat);
+
+    if (!filtered.length) {
+      pickerListEl.innerHTML = `<p style="padding:18px 8px;color:#6e5a54;font-size:13px;">No dishes match "${String(inlineSearchQuery).replace(/</g, "&lt;")}".</p>`;
+      return;
+    }
     filtered.forEach((d) => {
       const qty = tableOrder[d.id] || 0;
       const row = document.createElement("div");
@@ -888,6 +908,151 @@
     }
   } catch {}
   renderTicket();
+
+  // ---------- SMART SINGLE-VISIBLE DISH SEARCH (INLINE + NAVBAR MODAL) ----------
+  const inlineSearchInput = $("#inline-menu-search");
+  const inlineSearchClear = $("#inline-search-clear");
+  const navSearchBtn = $("#nav-search-btn");
+  const searchModal = $("#search-modal");
+  const globalSearchInput = $("#global-search-input");
+  const globalSearchResults = $("#global-search-results");
+  const searchQuickChips = $("#search-quick-chips");
+
+  if (inlineSearchInput) {
+    inlineSearchInput.addEventListener("input", () => {
+      inlineSearchQuery = inlineSearchInput.value;
+      if (inlineSearchClear) inlineSearchClear.hidden = !inlineSearchQuery.trim();
+      renderPickerList();
+    });
+  }
+  inlineSearchClear?.addEventListener("click", () => {
+    inlineSearchQuery = "";
+    if (inlineSearchInput) {
+      inlineSearchInput.value = "";
+      inlineSearchInput.focus();
+    }
+    inlineSearchClear.hidden = true;
+    renderPickerList();
+  });
+
+  // Hide navbar search icon automatically whenever the inline #set-table search bar is visible
+  const inlineWrap = $("#inline-search-wrap");
+  if (inlineWrap && navSearchBtn && typeof IntersectionObserver !== "undefined") {
+    const searchVisObs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          navSearchBtn.classList.toggle("is-suppressed", entry.isIntersecting);
+        });
+      },
+      { threshold: 0.1 }
+    );
+    searchVisObs.observe(inlineWrap);
+  }
+
+  function escSearch(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderGlobalSearchResults(query) {
+    if (!globalSearchResults) return;
+    const q = String(query || "").trim().toLowerCase();
+    const catLabelMap = new Map((DATA.tableCategories || []).map((c) => [c.id, c.label]));
+    const matches = (DATA.tableDishes || []).filter((d) => {
+      if (!q) return true;
+      const catLbl = (catLabelMap.get(d.category) || d.category || "").toLowerCase();
+      return (
+        (d.name || "").toLowerCase().includes(q) ||
+        (d.desc || "").toLowerCase().includes(q) ||
+        catLbl.includes(q)
+      );
+    });
+
+    if (searchQuickChips) searchQuickChips.hidden = Boolean(q);
+    if (!matches.length) {
+      globalSearchResults.innerHTML = `<div class="search-empty">No dishes found for "${escSearch(query)}". Try "Paneer", "Paratha", or "Thali".</div>`;
+      return;
+    }
+
+    globalSearchResults.innerHTML = matches.slice(0, 24).map((d) => {
+      const catLbl = catLabelMap.get(d.category) || d.category;
+      const qty = tableOrder[d.id] || 0;
+      return `
+        <div class="search-result-row">
+          <img src="${escSearch(d.img)}" alt="${escSearch(d.name)}" loading="lazy" />
+          <div class="search-res-info" data-jump-dish="${escSearch(d.id)}">
+            <strong>${escSearch(d.name)}</strong>
+            <small>${escSearch(catLbl)} · ${escSearch(d.desc || "")}</small>
+          </div>
+          <span class="search-res-price">${DATA.brand?.currency || "₹"}${d.price}</span>
+          <button type="button" class="search-res-add" data-search-add="${escSearch(d.id)}">${qty ? `Add (${qty})` : "+ Add"}</button>
+        </div>`;
+    }).join("");
+
+    $$("[data-search-add]", globalSearchResults).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.searchAdd;
+        addToTable(id);
+        renderGlobalSearchResults(globalSearchInput?.value || "");
+      });
+    });
+
+    $$("[data-jump-dish]", globalSearchResults).forEach((info) => {
+      info.addEventListener("click", () => {
+        const id = info.dataset.jumpDish;
+        const dish = (DATA.tableDishes || []).find((d) => d.id === id);
+        closeSearchModal();
+        if (dish) {
+          inlineSearchQuery = "";
+          if (inlineSearchInput) inlineSearchInput.value = "";
+          if (inlineSearchClear) inlineSearchClear.hidden = true;
+          activeTableCat = dish.category;
+          renderTableTabs();
+          renderPickerList();
+          document.getElementById("set-table")?.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+  }
+
+  function openSearchModal() {
+    if (!searchModal) return;
+    searchModal.hidden = false;
+    renderGlobalSearchResults(globalSearchInput?.value || "");
+    setTimeout(() => globalSearchInput?.focus(), 60);
+  }
+
+  function closeSearchModal() {
+    if (searchModal) searchModal.hidden = true;
+  }
+
+  navSearchBtn?.addEventListener("click", openSearchModal);
+  $("#search-modal-close")?.addEventListener("click", closeSearchModal);
+  $("#search-modal-x")?.addEventListener("click", closeSearchModal);
+  globalSearchInput?.addEventListener("input", () => renderGlobalSearchResults(globalSearchInput.value));
+  $$("#search-quick-chips button").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (globalSearchInput) {
+        globalSearchInput.value = chip.dataset.q || "";
+        globalSearchInput.focus();
+      }
+      renderGlobalSearchResults(chip.dataset.q || "");
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openSearchModal();
+    } else if (
+      e.key === "/" &&
+      !e.target.closest("input, textarea, select, [contenteditable]")
+    ) {
+      e.preventDefault();
+      openSearchModal();
+    } else if (e.key === "Escape" && searchModal && !searchModal.hidden) {
+      closeSearchModal();
+    }
+  });
 
   // ---------- 3. COMBOS & KITCHEN EMBERS ----------
   const combosGrid = $("#combos-grid");
