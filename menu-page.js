@@ -303,8 +303,15 @@
   // ---------- INSIDE MOM'S CLOUD KITCHEN (9 EXPANDING STRIPS) ----------
   const stripsWrap = $("#dining-strips");
   let openStripIndex = Math.min(3, Math.max(0, (DATA.diningStrips || []).length - 1));
+  const jumpToBookChapter = (catId) => {
+    const chIdx = chapters.findIndex((ch) => ch.id === catId);
+    if (chIdx < 0) return;
+    goToChapter(chIdx);
+    $("#menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   if (stripsWrap && Array.isArray(DATA.diningStrips)) {
     DATA.diningStrips.forEach((s, idx) => {
+      const hasChapter = chapters.some((ch) => ch.id === s.id);
       const el = document.createElement("div");
       el.className = `dining-strip ${idx === openStripIndex ? "is-open" : ""}`;
       el.style.backgroundColor = s.accent;
@@ -316,6 +323,7 @@
           <span class="strip-kicker">MOM'S KITCHEN</span>
           <h3>${s.title}</h3>
           <p>${s.sub}</p>
+          ${hasChapter ? `<button type="button" class="strip-jump-btn" data-jump-ch="${s.id}">Open in Menu Book ↑</button>` : ""}
         </div>
       `;
       const openStrip = () => {
@@ -323,7 +331,21 @@
         $$(".dining-strip", stripsWrap).forEach((st, i) => st.classList.toggle("is-open", i === idx));
       };
       el.addEventListener("mouseenter", openStrip);
-      el.addEventListener("click", openStrip);
+      el.addEventListener("click", (e) => {
+        const jumpBtn = e.target.closest("[data-jump-ch]");
+        if (jumpBtn) {
+          e.stopPropagation();
+          jumpToBookChapter(jumpBtn.getAttribute("data-jump-ch"));
+          return;
+        }
+        // On desktop (or if already open on mobile), clicking jumps right to that chapter
+        if (hasChapter && (window.innerWidth > 768 || openStripIndex === idx)) {
+          openStrip();
+          jumpToBookChapter(s.id);
+          return;
+        }
+        openStrip();
+      });
       stripsWrap.appendChild(el);
     });
   }

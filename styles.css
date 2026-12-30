@@ -6158,3 +6158,25 @@ img {
   background: #b80f2d;
   color: #fff;
 }
+.strip-jump-btn {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 198, 56, 0.85);
+  background: rgba(255, 184, 0, 0.16);
+  color: #ffe08a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring);
+}
+.strip-jump-btn:hover {
+  background: #ffb800;
+  color: #2b0309;
+  transform: translateY(-2px);
+}
