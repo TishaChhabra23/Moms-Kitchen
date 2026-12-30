@@ -254,7 +254,7 @@ function makeReviewId(orderFirestoreId, type, dishId = "") {
   return `${safeOrder}__order`;
 }
 
-export async function submitReview({ uid, authorName, orderRef, orderFirestoreId, type, dishId = "", dishName = "", rating, comment = "" }) {
+export async function submitReview({ uid, authorName, orderRef, orderFirestoreId, type, dishId = "", dishName = "", rating, comment = "", isUpdate = false }) {
   const db = getDb();
   if (!db) return { ok: false, error: "Firebase not configured" };
   if (!uid || !orderFirestoreId) return { ok: false, error: "Only synced orders can be reviewed." };
@@ -269,8 +269,7 @@ export async function submitReview({ uid, authorName, orderRef, orderFirestoreId
 
   try {
     const ref = doc(db, "reviews", reviewId);
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
+    if (isUpdate) {
       await updateDoc(ref, {
         authorName: cleanAuthor,
         dishName: cleanDishName,

@@ -1,6 +1,6 @@
 // Displays ONLY approved verified-buyer ratings & reviews from Firestore /reviews.
 // Homepage strip stays hidden until at least 1 real approved review exists.
-import { fetchApprovedReviews } from "./firebase-db.js";
+import { fetchApprovedReviews } from "./firebase-db.js?v=20261230zh";
 
 function esc(val) {
   return String(val ?? "")

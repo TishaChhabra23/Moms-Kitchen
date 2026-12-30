@@ -14,7 +14,7 @@ import {
   submitReview,
   fetchMyReviews,
   deleteReview,
-} from "./firebase-db.js";
+} from "./firebase-db.js?v=20261230zh";
 
 const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
   String(e).trim().toLowerCase()
@@ -455,6 +455,7 @@ revSubmitBtn?.addEventListener("click", async () => {
     dishName: revCtx.scope === "dish" ? opt?.dataset?.name || opt?.textContent || "" : "",
     rating: revCtx.rating,
     comment: revCommentEl.value.trim(),
+    isUpdate: Boolean(revCtx.existingId),
   });
   revSubmitBtn.disabled = false;
   if (!res.ok) {
