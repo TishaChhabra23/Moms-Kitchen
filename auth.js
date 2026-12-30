@@ -393,14 +393,70 @@ document.addEventListener("DOMContentLoaded", () => {
   const notifBtn = document.getElementById("notif-btn");
   const notifDd = document.getElementById("notif-dropdown");
 
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setOriginFromEvent(menu, ev) {
+    if (!menu || !ev) return;
+    const mr = menu.getBoundingClientRect();
+    if (!mr.width || !mr.height) return;
+    const ox = Math.max(0, Math.min(100, ((ev.clientX - mr.left) / mr.width) * 100));
+    const oy = Math.max(0, Math.min(100, ((ev.clientY - mr.top) / mr.height) * 100));
+    menu.style.transformOrigin = `${ox.toFixed(1)}% ${oy.toFixed(1)}%`;
+  }
+
+  function animateMenuOpen(menu, ev) {
+    if (!menu) return;
+    menu.hidden = false;
+    menu.classList.add("is-open");
+    if (reduceMotion() || !menu.animate) return;
+    requestAnimationFrame(() => {
+      setOriginFromEvent(menu, ev);
+      menu.animate(
+        [
+          { transform: "scale(0.9)", opacity: 0 },
+          { transform: "scale(1)", opacity: 1 },
+        ],
+        { duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)", fill: "both" }
+      );
+    });
+  }
+
+  function animateMenuClose(menu, triggerBtn) {
+    if (!menu || menu.hidden) return;
+    menu.classList.remove("is-open");
+    if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "false");
+    if (reduceMotion() || !menu.animate) { menu.hidden = true; return; }
+    const anim = menu.animate(
+      [
+        { transform: "scale(1)", opacity: 1 },
+        { transform: "scale(0.9)", opacity: 0 },
+      ],
+      { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+    );
+    anim.onfinish = () => { if (!menu.classList.contains("is-open")) menu.hidden = true; };
+  }
+
+  function showNotifSkeleton() {
+    const listEl = document.getElementById("notif-list");
+    if (!listEl) return;
+    listEl.innerHTML = Array.from({ length: 2 })
+      .map(() => `<div class="mk-skeleton-wrap"><div class="mk-skeleton-line"></div><div class="mk-skeleton-line short"></div></div>`)
+      .join("");
+  }
+
   notifBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
-    closeDropdown();
+    animateMenuClose(dd, navBtn);
     if (notifDd) {
-      const willOpen = notifDd.hidden;
-      notifDd.hidden = !willOpen;
+      const willOpen = notifDd.hidden || !notifDd.classList.contains("is-open");
       notifBtn.setAttribute("aria-expanded", String(willOpen));
-      if (willOpen) refreshNotifications();
+      if (willOpen) {
+        if (!cachedNotifs.length) showNotifSkeleton();
+        animateMenuOpen(notifDd, e);
+        refreshNotifications();
+      } else {
+        animateMenuClose(notifDd, notifBtn);
+      }
     }
   });
 
@@ -414,21 +470,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   navBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
-    closeNotifDropdown();
+    animateMenuClose(notifDd, notifBtn);
     if (!currentUser) {
       openAuthModal();
       return;
     }
-    if (dd) dd.hidden = !dd.hidden;
+    if (dd) {
+      const willOpen = dd.hidden || !dd.classList.contains("is-open");
+      navBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) animateMenuOpen(dd, e);
+      else animateMenuClose(dd, navBtn);
+    }
   });
 
   document.getElementById("dd-signout-btn")?.addEventListener("click", handleSignOut);
   document.addEventListener("click", (e) => {
     if (dd && !dd.hidden && !e.target.closest(".auth-menu-wrap")) {
-      closeDropdown();
+      animateMenuClose(dd, navBtn);
     }
     if (notifDd && !notifDd.hidden && !e.target.closest(".notif-menu-wrap")) {
-      closeNotifDropdown();
+      animateMenuClose(notifDd, notifBtn);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      animateMenuClose(dd, navBtn);
+      animateMenuClose(notifDd, notifBtn);
     }
   });
   document.getElementById("auth-modal-close")?.addEventListener("click", closeAuthModal);

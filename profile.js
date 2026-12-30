@@ -379,13 +379,36 @@ function renderPrivacyTab() {
     a.click();
   });
 
-  document.getElementById("delete-my-data-btn").addEventListener("click", async () => {
-    if (!confirm("Delete your saved profile, addresses, and favourites permanently?")) return;
-    await deleteUserProfileData(currentUser.uid);
-    localStorage.removeItem(window.MK_STORE.USER_KEY);
-    await signOut(auth);
-    location.href = "index.html";
-  });
+  const delDataBtn = document.getElementById("delete-my-data-btn");
+  if (delDataBtn) {
+    const defLabel = delDataBtn.textContent;
+    delDataBtn.classList.add("hold-btn");
+    delDataBtn.title = "Press and hold to confirm";
+    delDataBtn.setAttribute("aria-label", "Delete My Data — press and hold to confirm");
+    let holdTimer = null;
+    const cancel = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      delDataBtn.classList.remove("is-holding");
+      delDataBtn.textContent = defLabel;
+    };
+    const start = () => {
+      if (holdTimer) return;
+      delDataBtn.classList.add("is-holding");
+      delDataBtn.textContent = "Keep holding...";
+      holdTimer = setTimeout(async () => {
+        cancel();
+        await deleteUserProfileData(currentUser.uid);
+        localStorage.removeItem(window.MK_STORE.USER_KEY);
+        await signOut(auth);
+        location.href = "index.html";
+      }, 900);
+    };
+    delDataBtn.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach((ev) => delDataBtn.addEventListener(ev, cancel));
+    delDataBtn.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } });
+    delDataBtn.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") cancel(); });
+  }
 }
 
 document.querySelectorAll("#prof-tabs .p-tab").forEach((b) => {

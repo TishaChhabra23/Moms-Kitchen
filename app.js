@@ -671,7 +671,21 @@
         </div>
         <div class="picker-price">${DATA.brand.currency}${d.price}</div>
         <div style="display:flex;align-items:center;gap:4px;">
-          <button type="button" class="btn-fav" data-fav-id="${d.id}" aria-label="Save ${d.name} to favourites" title="Save to favourites">♡</button>
+          <button type="button" class="btn-fav" data-fav-id="${d.id}" aria-label="Save ${d.name} to favourites" aria-pressed="false" title="Save to favourites">
+            <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <defs>
+                <clipPath id="hc-${d.id}">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </clipPath>
+              </defs>
+              <g clip-path="url(#hc-${d.id})">
+                <g class="heart-liquid">
+                  <path class="heart-wave" fill="#b80f2d" d="M-12 2 Q-6 0 0 2 T12 2 T24 2 T36 2 L36 26 L-12 26 Z"/>
+                </g>
+              </g>
+              <path class="heart-outline" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </button>
           <button type="button" class="btn-plus" aria-label="Add ${d.name}">+</button>
         </div>
       `;
@@ -693,7 +707,6 @@
         const paint = (forceOn) => {
           const on = typeof forceOn === "boolean" ? forceOn : getFavs().includes(d.id);
           favBtn.classList.toggle("is-fav", on);
-          favBtn.textContent = on ? "♥" : "♡";
           favBtn.setAttribute("aria-pressed", on ? "true" : "false");
         };
         paint();
@@ -851,12 +864,42 @@
     });
   }
 
-  $("#clear-table-btn")?.addEventListener("click", () => {
-    Object.keys(tableOrder).forEach((k) => delete tableOrder[k]);
-    renderPickerList();
-    renderCustomTable();
-    renderTicket();
-  });
+  const clearTableBtn = $("#clear-table-btn");
+  if (clearTableBtn) {
+    const clearDefaultLabel = clearTableBtn.textContent;
+    clearTableBtn.classList.add("hold-btn");
+    clearTableBtn.title = "Press and hold to confirm";
+    clearTableBtn.setAttribute("aria-label", "Clear table — press and hold to confirm");
+    let holdTimer = null;
+    const cancelHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      clearTableBtn.classList.remove("is-holding");
+      clearTableBtn.textContent = clearDefaultLabel;
+    };
+    const startHold = () => {
+      if (holdTimer || !Object.keys(tableOrder).length) return;
+      clearTableBtn.classList.add("is-holding");
+      clearTableBtn.textContent = "Keep holding...";
+      holdTimer = setTimeout(() => {
+        cancelHold();
+        Object.keys(tableOrder).forEach((k) => delete tableOrder[k]);
+        renderPickerList();
+        renderCustomTable();
+        renderTicket();
+      }, 900);
+    };
+    clearTableBtn.addEventListener("pointerdown", startHold);
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach((ev) =>
+      clearTableBtn.addEventListener(ev, cancelHold)
+    );
+    clearTableBtn.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); startHold(); }
+    });
+    clearTableBtn.addEventListener("keyup", (e) => {
+      if (e.key === "Enter" || e.key === " ") cancelHold();
+    });
+  }
 
   $("#order-with-booking-btn")?.addEventListener("click", () => {
     attachPreorderToBooking();
@@ -2320,18 +2363,205 @@
     }, 3400);
   }
 
-  // 7. Magnetic pull hover effect on gold CTA buttons (desktop only)
-  if (window.matchMedia("(pointer: fine)").matches) {
-    document.querySelectorAll(".btn-cta-gold").forEach((btn) => {
+  // 7. Reusable spring helper + micro-interactions (Magnetic, Search Expand, Tab Pill Glide, Progress, Velocity Tilt)
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  function createSpring({ stiffness = 0.18, damping = 0.72 } = {}) {
+    let val = 0, vel = 0, target = 0, raf = 0, onTick = () => {};
+    const step = () => {
+      const force = (target - val) * stiffness;
+      vel = (vel + force) * damping;
+      val += vel;
+      if (Math.abs(target - val) < 0.02 && Math.abs(vel) < 0.02) {
+        val = target; vel = 0; raf = 0; onTick(val); return;
+      }
+      onTick(val);
+      raf = requestAnimationFrame(step);
+    };
+    return {
+      set(t, cb) {
+        target = t;
+        if (cb) onTick = cb;
+        if (prefersReducedMotion) { val = t; vel = 0; onTick(val); return; }
+        if (!raf) raf = requestAnimationFrame(step);
+      },
+      snap(t) { target = t; val = t; vel = 0; onTick(val); },
+    };
+  }
+
+  // 1. Search Expand (#inline-search-wrap)
+  const searchWrap = document.getElementById("inline-search-wrap");
+  const searchInp = document.getElementById("inline-menu-search");
+  if (searchWrap && searchInp) {
+    searchWrap.addEventListener("click", () => {
+      searchWrap.classList.add("is-open");
+      setTimeout(() => searchInp.focus(), 40);
+    });
+    searchInp.addEventListener("blur", () => {
+      if (!searchInp.value.trim()) searchWrap.classList.remove("is-open");
+    });
+    searchInp.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        searchInp.value = "";
+        searchInp.dispatchEvent(new Event("input", { bubbles: true }));
+        searchWrap.classList.remove("is-open");
+        searchInp.blur();
+      }
+    });
+  }
+
+  // 3. Tab Pill Glide (#hero-cat-pills always, #table-tabs on desktop > 768px only)
+  function attachTabPillGlide(containerSel, itemSel, disableOnMobile = false) {
+    const wrap = document.querySelector(containerSel);
+    if (!wrap) return;
+    let pill = wrap.querySelector(":scope > .tab-pill");
+    if (!pill) {
+      pill = document.createElement("span");
+      pill.className = "tab-pill";
+      pill.setAttribute("aria-hidden", "true");
+      wrap.prepend(pill);
+    }
+    const sync = () => {
+      if (disableOnMobile && window.innerWidth <= 768) {
+        pill.style.opacity = "0";
+        return;
+      }
+      const active = wrap.querySelector(`${itemSel}.is-active`);
+      if (!active) { pill.style.opacity = "0"; return; }
+      const wr = wrap.getBoundingClientRect();
+      const ar = active.getBoundingClientRect();
+      const tx = ar.left - wr.left + wrap.scrollLeft;
+      const ty = ar.top - wr.top + wrap.scrollTop;
+      pill.style.width = `${ar.width}px`;
+      pill.style.height = `${ar.height}px`;
+      pill.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+      pill.style.opacity = "1";
+      wrap.classList.add("has-glide");
+    };
+    const obs = new MutationObserver(() => requestAnimationFrame(sync));
+    obs.observe(wrap, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", () => requestAnimationFrame(sync));
+    setTimeout(sync, 120);
+  }
+  attachTabPillGlide("#hero-cat-pills", ".hero-cat-pill", false);
+  attachTabPillGlide("#table-tabs", ".cat-tab", true);
+
+  // 6. Magnetic Button (2 primary CTAs only, desktop fine pointer only)
+  if (hasFinePointer && !prefersReducedMotion) {
+    const magSelectors = ["#view-dish-btn", "#booking-form button[type='submit']"];
+    magSelectors.forEach((sel) => {
+      const btn = document.querySelector(sel);
+      if (!btn) return;
+      btn.classList.add("is-magnetic");
+      const label = btn.querySelector("span") || btn;
+      const sx = createSpring(), sy = createSpring();
+      const lx = createSpring(), ly = createSpring();
+      const applyBtn = () => { btn.style.transform = `translate3d(${(btn._mx || 0).toFixed(2)}px, ${(btn._my || 0).toFixed(2)}px, 0)`; };
+      const applyLbl = () => { if (label !== btn) label.style.transform = `translate3d(${(label._lx || 0).toFixed(2)}px, ${(label._ly || 0).toFixed(2)}px, 0)`; };
       btn.addEventListener("mousemove", (e) => {
         const r = btn.getBoundingClientRect();
-        const x = (e.clientX - (r.left + r.width / 2)) * 0.16;
-        const y = (e.clientY - (r.top + r.height / 2)) * 0.22;
-        btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        const nx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+        const ny = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+        sx.set(nx * 5, (v) => { btn._mx = v; applyBtn(); });
+        sy.set(ny * 5, (v) => { btn._my = v; applyBtn(); });
+        lx.set(nx * 8, (v) => { label._lx = v; applyLbl(); });
+        ly.set(ny * 8, (v) => { label._ly = v; applyLbl(); });
       });
       btn.addEventListener("mouseleave", () => {
-        btn.style.transform = "";
+        sx.set(0, (v) => { btn._mx = v; applyBtn(); });
+        sy.set(0, (v) => { btn._my = v; applyBtn(); });
+        lx.set(0, (v) => { label._lx = v; applyLbl(); });
+        ly.set(0, (v) => { label._ly = v; applyLbl(); });
       });
     });
+  }
+
+  // 7. Button to Progress on checkout submit (#booking-form button[type="submit"])
+  const submitBtn = document.querySelector("#booking-form button[type='submit']");
+  const bookingErr = document.getElementById("booking-error");
+  if (submitBtn) {
+    submitBtn.classList.add("btn-progress");
+    submitBtn.setAttribute("aria-live", "polite");
+    const origHTML = submitBtn.innerHTML;
+    let progTimer = null;
+
+    const resetBtn = () => {
+      clearInterval(progTimer);
+      submitBtn.classList.remove("is-loading", "is-done", "is-error");
+      submitBtn.style.setProperty("--prog", "0");
+      submitBtn.style.width = "";
+      submitBtn.innerHTML = origHTML;
+    };
+
+    document.getElementById("booking-form")?.addEventListener("submit", () => {
+      // Lock button width so label swaps never cause layout shift
+      const rect = submitBtn.getBoundingClientRect();
+      submitBtn.style.width = `${rect.width}px`;
+      submitBtn.classList.remove("is-done", "is-error");
+      submitBtn.classList.add("is-loading");
+      let p = 0.25;
+      submitBtn.style.setProperty("--prog", String(p));
+      clearInterval(progTimer);
+      progTimer = setInterval(() => {
+        p = Math.min(0.9, p + 0.08);
+        submitBtn.style.setProperty("--prog", String(p));
+      }, 140);
+
+      // Watch #booking-error to resolve Done vs Error state
+      setTimeout(() => {
+        const txt = (bookingErr?.textContent || "").trim();
+        const isOk = /confirmed|saved locally/i.test(txt);
+        clearInterval(progTimer);
+        if (isOk) {
+          submitBtn.classList.remove("is-loading");
+          submitBtn.classList.add("is-done");
+          submitBtn.style.setProperty("--prog", "1");
+          submitBtn.innerHTML = `<span>✓ Done</span>`;
+          setTimeout(resetBtn, 1200);
+        } else if (txt) {
+          submitBtn.classList.remove("is-loading");
+          submitBtn.classList.add("is-error");
+          submitBtn.style.setProperty("--prog", "1");
+          setTimeout(resetBtn, 1100);
+        } else {
+          setTimeout(resetBtn, 1400);
+        }
+      }, 650);
+    });
+  }
+
+  // 8. Velocity Tilt on .journey-card during horizontal drag (fine pointer only)
+  const jSticky = document.querySelector(".journey-pin-sticky");
+  if (jSticky && hasFinePointer && !prefersReducedMotion) {
+    let lastX = 0, lastT = 0, dragging = false;
+    const tiltSpring = createSpring({ stiffness: 0.14, damping: 0.68 });
+    const applyTilt = (deg) => {
+      jSticky.querySelectorAll(".journey-card").forEach((c) => {
+        c.style.rotate = `${deg.toFixed(2)}deg`;
+      });
+    };
+    jSticky.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".journey-card")) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastT = performance.now();
+    });
+    jSticky.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dt = Math.max(8, now - lastT);
+      const vx = (e.clientX - lastX) / dt;
+      lastX = e.clientX; lastT = now;
+      const deg = Math.max(-6, Math.min(6, vx * 3.8));
+      tiltSpring.set(deg, applyTilt);
+    });
+    const endTilt = () => {
+      if (!dragging) return;
+      dragging = false;
+      tiltSpring.set(0, applyTilt);
+    };
+    jSticky.addEventListener("pointerup", endTilt);
+    jSticky.addEventListener("pointercancel", endTilt);
   }
 })();

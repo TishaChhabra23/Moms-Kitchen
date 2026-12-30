@@ -18,6 +18,12 @@
   --font-display: 'Anton', Impact, sans-serif;
   --font-sans: 'Inter', 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-script: 'Caveat', cursive;
+
+  /* Micro-interaction tokens */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-med: 320ms;
 }
 
 *, *::before, *::after {
@@ -5221,5 +5227,246 @@ img {
   .nav-search-btn {
     width: 32px;
     height: 32px;
+  }
+}
+
+/* ---------- MICRO-INTERACTIONS (VANILLA CSS, NO LIBRARIES) ---------- */
+
+/* 1. Search Expand on #inline-search-wrap */
+.inline-search-wrap {
+  width: 44px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: width var(--dur-med) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.inline-search-wrap.is-open,
+.inline-search-wrap:focus-within {
+  width: 100%;
+  cursor: text;
+}
+.inline-search-wrap #inline-menu-search {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out) 60ms;
+}
+.inline-search-wrap.is-open #inline-menu-search,
+.inline-search-wrap:focus-within #inline-menu-search {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 2. Skeleton Handoff (shimmer blocks, zero layout shift) */
+@keyframes mkShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.mk-skeleton-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.mk-skeleton-line {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.06) 75%);
+  background-size: 200% 100%;
+}
+.mk-skeleton-line.short { width: 58%; height: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mk-skeleton-line {
+    animation: mkShimmer 1.3s var(--ease-out) infinite;
+  }
+}
+
+/* 3. Tab Pill Glide */
+.hero-cat-pills,
+.category-tabs {
+  position: relative;
+}
+.tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 30px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--dur-med) var(--ease-spring), width var(--dur-med) var(--ease-spring), opacity var(--dur-fast) var(--ease-out);
+}
+.hero-cat-pills > .tab-pill {
+  background: #ffb800;
+}
+.category-tabs > .tab-pill {
+  background: var(--crimson);
+}
+.hero-cat-pills.has-glide .hero-cat-pill,
+.category-tabs.has-glide .cat-tab {
+  position: relative;
+  z-index: 1;
+}
+.hero-cat-pills.has-glide .hero-cat-pill.is-active,
+.category-tabs.has-glide .cat-tab.is-active {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+/* Disable gliding pill on wrapped multi-row mobile #table-tabs */
+@media (max-width: 768px) {
+  .category-tabs > .tab-pill {
+    display: none !important;
+  }
+  .category-tabs.has-glide .cat-tab.is-active {
+    background: var(--crimson) !important;
+    border-color: var(--crimson) !important;
+  }
+}
+
+/* 5. Origin-Aware Menu (JS drives scale/opacity via Web Animations API) */
+.notif-dropdown,
+.profile-dropdown {
+  will-change: transform, opacity;
+}
+
+/* 6. Magnetic Button (desktop fine pointer only) */
+@media (hover: hover) and (pointer: fine) {
+  .is-magnetic,
+  .is-magnetic > span {
+    will-change: transform;
+  }
+}
+
+/* 7. Button to Progress (fixed dimensions, zero layout shift) */
+.btn-progress {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.28);
+  transform-origin: left center;
+  transform: scaleX(var(--prog, 0));
+  transition: transform var(--dur-med) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  z-index: -1;
+}
+.btn-progress.is-loading {
+  pointer-events: none;
+}
+.btn-progress.is-done::before {
+  background: #16a34a;
+  transform: scaleX(1);
+}
+.btn-progress.is-done {
+  color: #ffffff;
+}
+.btn-progress.is-error::before {
+  background: rgba(220, 38, 38, 0.85);
+  transform: scaleX(1);
+}
+@keyframes mkShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+  85% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn-progress.is-error {
+    animation: mkShake 360ms var(--ease-out);
+  }
+}
+
+/* 8. Velocity Tilt */
+@media (hover: hover) and (pointer: fine) {
+  .journey-card.is-tilting {
+    will-change: transform;
+  }
+}
+
+/* 9. Hold to Confirm (destructive buttons, 900ms sweep fill) */
+.hold-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hold-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(184, 15, 45, 0.85);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 220ms var(--ease-out);
+  z-index: -1;
+}
+.hold-btn.is-holding::before {
+  transform: scaleX(1);
+  transition: transform 900ms var(--ease-out);
+}
+.hold-btn.is-holding {
+  color: #ffffff !important;
+}
+
+/* 10. Liquid Heart (inline SVG clipPath + wave rise/slosh) */
+.btn-fav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.btn-fav svg.heart-svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+.heart-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+.heart-liquid {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: translate3d(0, 108%, 0);
+  transition: transform 450ms var(--ease-out);
+}
+.btn-fav.is-fav .heart-liquid {
+  transform: translate3d(0, 0%, 0);
+}
+@keyframes mkWaveSlosh {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-18%); }
+  100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn-fav.is-fav .heart-wave {
+    animation: mkWaveSlosh 560ms var(--ease-out);
+  }
+  .btn-fav.is-fav svg.heart-svg {
+    animation: mkHeartPop 360ms var(--ease-spring);
+  }
+}
+@keyframes mkHeartPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.24); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-search-wrap,
+  .tab-pill,
+  .btn-progress::before,
+  .hold-btn::before,
+  .heart-liquid {
+    transition-duration: 0.01ms !important;
   }
 }

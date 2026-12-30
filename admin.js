@@ -711,17 +711,39 @@
       };
       r.readAsText(f);
     });
-    document.getElementById("reset-defaults-btn").addEventListener("click", async () => {
-      if (confirm("Reset all edits globally back to default menu?")) {
-        store.resetData();
-        if (window.MK_DB?.resetSiteConfigInFirestore) {
-          await window.MK_DB.resetSiteConfigInFirestore();
-        }
-        data = store.getDefaults();
-        render();
-        toast("Reset complete globally");
-      }
-    });
+    const resetBtn = document.getElementById("reset-defaults-btn");
+    if (resetBtn) {
+      const defLabel = resetBtn.textContent;
+      resetBtn.classList.add("hold-btn");
+      resetBtn.title = "Press and hold to confirm";
+      resetBtn.setAttribute("aria-label", "Reset to Default Menu — press and hold to confirm");
+      let holdTimer = null;
+      const cancel = () => {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        resetBtn.classList.remove("is-holding");
+        resetBtn.textContent = defLabel;
+      };
+      const start = () => {
+        if (holdTimer) return;
+        resetBtn.classList.add("is-holding");
+        resetBtn.textContent = "Keep holding...";
+        holdTimer = setTimeout(async () => {
+          cancel();
+          store.resetData();
+          if (window.MK_DB?.resetSiteConfigInFirestore) {
+            await window.MK_DB.resetSiteConfigInFirestore();
+          }
+          data = store.getDefaults();
+          render();
+          toast("Reset complete globally");
+        }, 900);
+      };
+      resetBtn.addEventListener("pointerdown", start);
+      ["pointerup", "pointerleave", "pointercancel", "blur"].forEach((ev) => resetBtn.addEventListener(ev, cancel));
+      resetBtn.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } });
+      resetBtn.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") cancel(); });
+    }
   }
 
   // ---------- GENERIC COMPACT ACCORDION ----------
