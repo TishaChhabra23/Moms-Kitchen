@@ -5760,6 +5760,10 @@ img {
 .book-face:not(.cover-front) .menu-item-desc {
   line-height: 1.25;
   margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* 2-Column Editorial Layout for chapters > 8 items (Sabzis = 12, ZERO scrollbar!) */
