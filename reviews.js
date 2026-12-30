@@ -55,6 +55,26 @@ function applyDishBadges(stats) {
   });
 }
 
+function renderReviewCard(r, isClone = false) {
+  const stars = Math.round(Math.min(5, Math.max(1, Number(r.rating) || 0)));
+  const scopeLabel =
+    r.type === "dish" && (r.dishName || r.dishId)
+      ? esc(r.dishName || r.dishId)
+      : `Order ${esc(r.orderRef || "")}`;
+  return `
+    <article class="vr-card"${isClone ? ' aria-hidden="true"' : ""}>
+      <div class="vr-card-top">
+        <span class="vr-stars"${isClone ? "" : ` aria-label="${stars} out of 5 stars"`}>${"★".repeat(stars)}${"☆".repeat(5 - stars)}</span>
+        <span class="vr-badge">✓ Verified Buyer</span>
+      </div>
+      ${r.comment ? `<p class="vr-quote">“${esc(r.comment)}”</p>` : `<p class="vr-quote is-empty">Rated ${stars}/5 stars</p>`}
+      <div class="vr-meta">
+        <strong>${esc(r.authorName || "Verified Customer")}</strong>
+        <span>${scopeLabel}</span>
+      </div>
+    </article>`;
+}
+
 function renderHomepageReviews(reviews) {
   const section = document.getElementById("verified-reviews-section");
   const grid = document.getElementById("verified-reviews-grid");
@@ -75,28 +95,22 @@ function renderHomepageReviews(reviews) {
     summary.textContent = `${avg} ★ average from ${reviews.length} verified ${reviews.length === 1 ? "review" : "reviews"}`;
   }
 
-  grid.innerHTML = reviews
-    .slice(0, 6)
-    .map((r) => {
-      const stars = Math.round(Math.min(5, Math.max(1, Number(r.rating) || 0)));
-      const scopeLabel =
-        r.type === "dish" && (r.dishName || r.dishId)
-          ? esc(r.dishName || r.dishId)
-          : `Order ${esc(r.orderRef || "")}`;
-      return `
-        <article class="vr-card">
-          <div class="vr-card-top">
-            <span class="vr-stars" aria-label="${stars} out of 5 stars">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</span>
-            <span class="vr-badge">✓ Verified Buyer</span>
-          </div>
-          ${r.comment ? `<p class="vr-quote">“${esc(r.comment)}”</p>` : `<p class="vr-quote is-empty">Rated ${stars}/5 stars</p>`}
-          <div class="vr-meta">
-            <strong>${esc(r.authorName || "Verified Customer")}</strong>
-            <span>${scopeLabel}</span>
-          </div>
-        </article>`;
-    })
-    .join("");
+  const shown = reviews.slice(0, 20);
+  const useMarquee = shown.length > 3;
+
+  grid.classList.toggle("is-marquee", useMarquee);
+  grid.classList.toggle("is-few", !useMarquee);
+  grid.dataset.count = String(shown.length);
+
+  if (useMarquee) {
+    const dur = Math.max(28, shown.length * 7);
+    grid.innerHTML = `<div class="vr-track" style="--vr-dur:${dur}s;">${
+      shown.map((r) => renderReviewCard(r, false)).join("") +
+      shown.map((r) => renderReviewCard(r, true)).join("")
+    }</div>`;
+  } else {
+    grid.innerHTML = shown.map((r) => renderReviewCard(r, false)).join("");
+  }
 
   section.hidden = false;
 }
