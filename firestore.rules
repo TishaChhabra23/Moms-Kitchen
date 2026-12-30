@@ -46,6 +46,22 @@ rules_version = '2';
 //   - createdAt: timestamp or ISO string (optional, immutable) - Order timestamp
 //   - updatedAt: timestamp or ISO string (optional) - Last status update timestamp
 //
+// Collection: reviews
+// Document ID: {reviewId} (auto-generated or deterministic review ID)
+// Fields:
+//   - uid: string (required, 1-128 chars, immutable) - Author Firebase Auth UID
+//   - authorName: string (required, 1-80 chars) - Public reviewer display name
+//   - orderRef: string (required, 1-32 chars, immutable) - Verified order reference (e.g. #MK-1234)
+//   - orderFirestoreId: string (required, 1-128 chars, immutable) - Referenced /orders/{orderId} document ID
+//   - type: string (required, enum: order | dish, immutable) - Review scope
+//   - dishId: string (optional, 0-80 chars, immutable) - Dish identifier for dish reviews
+//   - dishName: string (optional, 0-100 chars) - Dish display name
+//   - rating: number (required, 1-5) - Star rating
+//   - comment: string (optional, 0-300 chars) - Review text
+//   - status: string (required, enum: pending | approved) - Moderation state
+//   - createdAt: timestamp or ISO string (optional, immutable) - Creation timestamp
+//   - updatedAt: timestamp or ISO string (optional) - Last update timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -249,6 +265,63 @@ service cloud.firestore {
         && isValidOptionalTimestamp(data, 'updatedAt');
     }
 
+    function isValidReviewStatus(status) {
+      return status in ['pending', 'approved'];
+    }
+
+    function isValidReviewType(type) {
+      return type in ['order', 'dish'];
+    }
+
+    function isValidReview(data) {
+      let allowedFields = [
+        'uid',
+        'authorName',
+        'orderRef',
+        'orderFirestoreId',
+        'type',
+        'dishId',
+        'dishName',
+        'rating',
+        'comment',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'uid',
+        'authorName',
+        'orderRef',
+        'orderFirestoreId',
+        'type',
+        'rating',
+        'status'
+      ];
+      return hasOnlyAllowedFields(allowedFields)
+        && hasRequiredFields(requiredFields)
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.orderRef is string && data.orderRef.size() >= 1 && data.orderRef.size() <= 32
+        && data.orderFirestoreId is string
+        && data.orderFirestoreId.size() >= 1
+        && data.orderFirestoreId.size() <= 128
+        && !data.orderFirestoreId.matches(".*/.*")
+        && isValidReviewType(data.type)
+        && isValidOptionalString(data, 'dishId', 0, 80)
+        && isValidOptionalString(data, 'dishName', 0, 100)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && isValidOptionalString(data, 'comment', 0, 300)
+        && isValidReviewStatus(data.status)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isVerifiedCompletedOrder(orderFirestoreId) {
+      return exists(/databases/$(database)/documents/orders/$(orderFirestoreId))
+        && get(/databases/$(database)/documents/orders/$(orderFirestoreId)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderFirestoreId)).data.status == 'Completed';
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -305,6 +378,37 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'version'])
         && request.resource.data.data is map;
       allow delete: if isAdmin();
+    }
+
+    // Verified Customer Reviews (no PII stored; moderation-gated public reads)
+    match /reviews/{reviewId} {
+      // Approved reviews are public; authors can read their own; admin can read all
+      allow read: if resource.data.status == 'approved'
+        || isAdmin()
+        || isDocOwner();
+
+      // Only authenticated customers with a verified Completed order they own can create,
+      // and every new review must start in 'pending' moderation status.
+      allow create: if isAuthenticated()
+        && isValidReview(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isVerifiedCompletedOrder(request.resource.data.orderFirestoreId);
+
+      // Admin can only moderate status and updatedAt; owner can edit review content
+      // and must reset status back to 'pending'. Immutable fields are preserved for both.
+      allow update: if isValidReview(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'orderRef', 'orderFirestoreId', 'type', 'dishId', 'createdAt'])
+        && (
+          (isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (isDocOwner()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'authorName', 'dishName', 'status', 'updatedAt'])
+            && request.resource.data.status == 'pending')
+        );
+
+      // Admin or review owner can delete a review
+      allow delete: if isAdmin() || isDocOwner();
     }
 
     // Default deny all other collections and paths

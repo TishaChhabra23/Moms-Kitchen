@@ -12,6 +12,7 @@
 
   const tabs = {
     orders: { title: "Orders", sub: "Incoming Google-verified customer orders.", subs: [] },
+    reviews: { title: "Reviews", sub: "Approve or remove verified customer ratings before they appear publicly.", subs: [] },
     pos: { title: "Quick Bill (POS)", sub: "Tap dishes for walk-in or phone orders, take Cash/UPI, and send the bill on WhatsApp.", subs: [] },
     menu: {
       title: "Menu & Combos",
@@ -148,6 +149,7 @@
 
   function render() {
     if (activeTab === "orders") return renderOrders();
+    if (activeTab === "reviews") return renderReviews();
     if (activeTab === "pos") return renderQuickBill();
     if (activeTab === "menu") {
       if (activeSub === "categories") return renderCategories();
@@ -178,6 +180,84 @@
       if (activeSub === "firebase") return renderFirebaseSettings();
       return renderBrand();
     }
+  }
+
+  // ---------- REVIEWS MODERATION (FIRESTORE) ----------
+  let revFilter = "all";
+  async function renderReviews() {
+    contentEl.innerHTML = `<div class="panel"><p style="margin:0;color:var(--muted);">Loading reviews…</p></div>`;
+    const list = window.MK_DB?.fetchAllReviewsAdmin
+      ? await window.MK_DB.fetchAllReviewsAdmin()
+      : [];
+    const pendingCount = list.filter((r) => r.status === "pending").length;
+    const approvedCount = list.filter((r) => r.status === "approved").length;
+    const badge = document.getElementById("reviews-badge");
+    if (badge) badge.textContent = String(pendingCount);
+
+    const shown = list.filter((r) => revFilter === "all" || r.status === revFilter);
+
+    contentEl.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card"><small>Total Reviews</small><strong>${list.length}</strong></div>
+        <div class="stat-card"><small>Pending Approval</small><strong>${pendingCount}</strong></div>
+        <div class="stat-card"><small>Published</small><strong>${approvedCount}</strong></div>
+        <div class="stat-card"><small>Avg Rating</small><strong>${list.length ? (list.reduce((s, r) => s + Number(r.rating || 0), 0) / list.length).toFixed(1) + "★" : "—"}</strong></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 style="margin:0;">Customer Reviews</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${["all", "pending", "approved"].map((f) => `<button type="button" class="${revFilter === f ? "btn-primary" : "btn-secondary"}" style="padding:6px 12px;font-size:12px;" data-rf="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}
+          </div>
+        </div>
+        ${shown.length ? shown.map((r) => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid #ece3d8;flex-wrap:wrap;">
+            <div style="flex:1;min-width:220px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:#440c16;">${esc(r.authorName || "Customer")}</strong>
+                <span style="color:#d97706;font-weight:900;letter-spacing:1px;">${"★".repeat(Math.round(Number(r.rating || 0)))}${"☆".repeat(Math.max(0, 5 - Math.round(Number(r.rating || 0))))}</span>
+                <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${r.status === "approved" ? "#dcfce7;color:#166534" : "#fef3c7;color:#92400e"};">${r.status === "approved" ? "Published" : "Pending"}</span>
+                <span style="font-size:11px;color:#6e5a54;">${esc(r.orderRef)} · ${r.type === "dish" ? `Dish: ${esc(r.dishName || r.dishId)}` : "Whole Order"}</span>
+              </div>
+              <p style="margin:6px 0 0;font-size:13px;color:#2e1d18;line-height:1.45;">${r.comment ? esc(r.comment) : "<em style='color:#9c8880;'>Rating only (no comment)</em>"}</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              ${r.status === "pending"
+                ? `<button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" data-rev-approve="${esc(r.id)}">Approve</button>`
+                : `<button type="button" class="btn-secondary" style="padding:6px 12px;font-size:12px;" data-rev-hide="${esc(r.id)}">Hide</button>`}
+              <button type="button" class="btn-danger" style="padding:6px 12px;font-size:12px;" data-rev-del="${esc(r.id)}">Delete</button>
+            </div>
+          </div>
+        `).join("") : `<p style="margin:12px 0 0;color:#6e5a54;font-size:13px;">No ${revFilter === "all" ? "" : revFilter + " "}reviews yet.</p>`}
+      </div>
+    `;
+
+    contentEl.querySelectorAll("[data-rf]").forEach((b) => {
+      b.addEventListener("click", () => { revFilter = b.dataset.rf; renderReviews(); });
+    });
+    contentEl.querySelectorAll("[data-rev-approve]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const ok = await window.MK_DB.setReviewStatusAdmin(b.dataset.revApprove, "approved");
+        toast(ok ? "Review approved & live!" : "Could not approve review");
+        renderReviews();
+      });
+    });
+    contentEl.querySelectorAll("[data-rev-hide]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const ok = await window.MK_DB.setReviewStatusAdmin(b.dataset.revHide, "pending");
+        toast(ok ? "Review hidden (set to pending)" : "Could not update review");
+        renderReviews();
+      });
+    });
+    contentEl.querySelectorAll("[data-rev-del]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        if (!confirm("Permanently delete this review?")) return;
+        const ok = await window.MK_DB.deleteReview(b.dataset.revDel);
+        toast(ok ? "Review deleted" : "Could not delete review");
+        renderReviews();
+      });
+    });
   }
 
   // ---------- ORDERS (FIRESTORE + LOCAL) ----------

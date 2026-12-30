@@ -244,6 +244,143 @@ export async function resetSiteConfigInFirestore() {
   }
 }
 
+// ---------- VERIFIED CUSTOMER REVIEWS ----------
+function makeReviewId(orderFirestoreId, type, dishId = "") {
+  const safeOrder = String(orderFirestoreId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  if (type === "dish") {
+    const safeDish = String(dishId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+    return `${safeOrder}__dish__${safeDish}`;
+  }
+  return `${safeOrder}__order`;
+}
+
+export async function submitReview({ uid, authorName, orderRef, orderFirestoreId, type, dishId = "", dishName = "", rating, comment = "" }) {
+  const db = getDb();
+  if (!db) return { ok: false, error: "Firebase not configured" };
+  if (!uid || !orderFirestoreId) return { ok: false, error: "Only synced orders can be reviewed." };
+
+  const cleanType = type === "dish" ? "dish" : "order";
+  const cleanRating = Math.max(1, Math.min(5, Math.round(Number(rating) || 0)));
+  const cleanComment = String(comment || "").trim().slice(0, 300);
+  const cleanAuthor = String(authorName || "Verified Customer").trim().slice(0, 80) || "Verified Customer";
+  const cleanDishId = cleanType === "dish" ? String(dishId || "").trim().slice(0, 80) : "";
+  const cleanDishName = cleanType === "dish" ? String(dishName || "").trim().slice(0, 100) : "";
+  const reviewId = makeReviewId(orderFirestoreId, cleanType, cleanDishId);
+
+  try {
+    const ref = doc(db, "reviews", reviewId);
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      await updateDoc(ref, {
+        authorName: cleanAuthor,
+        dishName: cleanDishName,
+        rating: cleanRating,
+        comment: cleanComment,
+        status: "pending",
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid,
+        authorName: cleanAuthor,
+        orderRef: String(orderRef || "").slice(0, 32),
+        orderFirestoreId: String(orderFirestoreId).slice(0, 128),
+        type: cleanType,
+        dishId: cleanDishId,
+        dishName: cleanDishName,
+        rating: cleanRating,
+        comment: cleanComment,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return { ok: true, id: reviewId };
+  } catch (err) {
+    console.warn("Firestore review submit failed:", err.message);
+    return { ok: false, error: err.message || "Could not submit review." };
+  }
+}
+
+export async function fetchMyReviews(uid) {
+  const db = getDb();
+  if (!db || !uid) return [];
+  try {
+    const q = query(collection(db, "reviews"), where("uid", "==", uid));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.warn("Firestore my reviews read failed:", err.message);
+    return [];
+  }
+}
+
+export async function fetchApprovedReviews() {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const q = query(collection(db, "reviews"), where("status", "==", "approved"));
+    const snap = await getDocs(q);
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => {
+      const ta = a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0;
+      const tb = b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0;
+      return tb - ta;
+    });
+    return list;
+  } catch (err) {
+    console.warn("Firestore approved reviews read skipped:", err.message);
+    return [];
+  }
+}
+
+export async function fetchAllReviewsAdmin() {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const snap = await getDocs(collection(db, "reviews"));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => {
+      if (a.status !== b.status) return a.status === "pending" ? -1 : 1;
+      const ta = a.createdAt?.toMillis?.() || 0;
+      const tb = b.createdAt?.toMillis?.() || 0;
+      return tb - ta;
+    });
+    return list;
+  } catch (err) {
+    console.warn("Admin reviews read failed:", err.message);
+    return [];
+  }
+}
+
+export async function setReviewStatusAdmin(reviewId, status) {
+  const db = getDb();
+  if (!db || !reviewId) return false;
+  const clean = status === "approved" ? "approved" : "pending";
+  try {
+    await updateDoc(doc(db, "reviews", reviewId), {
+      status: clean,
+      updatedAt: serverTimestamp(),
+    });
+    return true;
+  } catch (err) {
+    console.warn("Admin review status update failed:", err.message);
+    return false;
+  }
+}
+
+export async function deleteReview(reviewId) {
+  const db = getDb();
+  if (!db || !reviewId) return false;
+  try {
+    await deleteDoc(doc(db, "reviews", reviewId));
+    return true;
+  } catch (err) {
+    console.warn("Review delete failed:", err.message);
+    return false;
+  }
+}
+
 // Expose helper on window for non-module scripts (app.js, admin.js)
 window.MK_DB = {
   loadUserProfile,
@@ -257,4 +394,10 @@ window.MK_DB = {
   loadSiteConfigFromFirestore,
   saveSiteConfigToFirestore,
   resetSiteConfigInFirestore,
+  submitReview,
+  fetchMyReviews,
+  fetchApprovedReviews,
+  fetchAllReviewsAdmin,
+  setReviewStatusAdmin,
+  deleteReview,
 };

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="profile.css?v=20261230w" />
+  <link rel="stylesheet" href="profile.css?v=20261230zg" />
 </head>
 <body>
   <!-- Auth Gate when not signed in -->
@@ -69,11 +69,57 @@
     <section id="prof-content"></section>
   </main>
 
+  <!-- Verified Order / Dish Review Modal -->
+  <div class="rev-modal" id="rev-modal" hidden>
+    <div class="rev-modal-backdrop" id="rev-modal-close"></div>
+    <div class="rev-modal-card" role="dialog" aria-modal="true" aria-labelledby="rev-modal-title">
+      <button type="button" class="rev-modal-x" id="rev-modal-x" aria-label="Close review dialog">✕</button>
+      <span class="rev-kicker">VERIFIED BUYER REVIEW</span>
+      <h2 id="rev-modal-title">Rate Your Order</h2>
+      <p class="rev-sub" id="rev-modal-sub">Reviews are checked by our team before appearing publicly.</p>
+
+      <div class="rev-scope-tabs" id="rev-scope-tabs" role="tablist">
+        <button type="button" class="rev-scope-btn is-active" data-scope="order" role="tab" aria-selected="true">Whole Order</button>
+        <button type="button" class="rev-scope-btn" data-scope="dish" role="tab" aria-selected="false">Specific Dish</button>
+      </div>
+
+      <div class="rev-field" id="rev-dish-picker-wrap" hidden>
+        <label for="rev-dish-select">Choose Dish</label>
+        <select id="rev-dish-select"></select>
+      </div>
+
+      <div class="rev-field">
+        <label>Your Rating</label>
+        <div class="rev-stars" id="rev-stars" role="radiogroup" aria-label="Star rating">
+          <button type="button" class="rev-star" data-val="1" aria-label="1 star">★</button>
+          <button type="button" class="rev-star" data-val="2" aria-label="2 stars">★</button>
+          <button type="button" class="rev-star" data-val="3" aria-label="3 stars">★</button>
+          <button type="button" class="rev-star" data-val="4" aria-label="4 stars">★</button>
+          <button type="button" class="rev-star" data-val="5" aria-label="5 stars">★</button>
+        </div>
+        <small class="rev-rating-label" id="rev-rating-label">Tap a star (1–5)</small>
+      </div>
+
+      <div class="rev-field">
+        <label for="rev-comment">Your Review (optional)</label>
+        <textarea id="rev-comment" rows="3" maxlength="300" placeholder="How was the taste, portion, and packaging?"></textarea>
+        <small class="rev-char-count"><span id="rev-char-num">0</span>/300</small>
+      </div>
+
+      <p class="rev-error" id="rev-error" role="alert"></p>
+
+      <div class="rev-actions">
+        <button type="button" class="btn-save" id="rev-submit-btn">Submit for Approval</button>
+        <button type="button" class="btn-danger" id="rev-delete-btn" hidden>Delete Review</button>
+      </div>
+    </div>
+  </div>
+
   <div class="prof-toast" id="prof-toast" hidden></div>
 
-  <script src="data.js?v=20261229o"></script>
+  <script src="data.js?v=20261230ze"></script>
   <script src="firebase-config.js?v=20261229o"></script>
-  <script src="site-store.js?v=20261229o"></script>
-  <script type="module" src="profile.js?v=20261230w"></script>
+  <script src="site-store.js?v=20261230zf"></script>
+  <script type="module" src="profile.js?v=20261230zg"></script>
 </body>
 </html>

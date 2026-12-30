@@ -5835,3 +5835,121 @@ img {
     background: #ffb800 !important;
   }
 }
+
+/* ---------- VERIFIED CUSTOMER REVIEWS & DISH RATING BADGES ---------- */
+.dish-rating-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.vr-section[hidden] {
+  display: none !important;
+}
+.vr-section {
+  padding: 64px 24px 20px;
+}
+.vr-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.vr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.vr-summary {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #5c0e14;
+  background: #fef3c7;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+.vr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .vr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .vr-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.vr-card {
+  background: #fffdf9;
+  border: 1px solid rgba(92, 14, 20, 0.12);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(45, 22, 10, 0.05);
+}
+.vr-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.vr-stars {
+  color: #d97706;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.vr-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #166534;
+  background: #dcfce7;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.vr-quote {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #2c1a15;
+  flex: 1;
+}
+.vr-quote.is-empty {
+  color: #7c675f;
+  font-style: italic;
+}
+.vr-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(92, 14, 20, 0.14);
+  font-size: 12px;
+}
+.vr-meta strong {
+  color: #440c16;
+}
+.vr-meta span {
+  color: #6e5a54;
+  font-weight: 600;
+}

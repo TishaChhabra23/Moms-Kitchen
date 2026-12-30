@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261230zd" />
+  <link rel="stylesheet" href="styles.css?v=20261230zg" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -477,6 +477,20 @@
       </div>
     </section>
 
+    <!-- Verified Customer Reviews (hidden until real approved reviews exist) -->
+    <section id="verified-reviews-section" class="vr-section" hidden>
+      <div class="vr-inner">
+        <div class="vr-head">
+          <div>
+            <span class="eyebrow-crimson">— VERIFIED BUYERS ONLY</span>
+            <h2 class="section-title-crimson left">WHAT OUR <span class="text-gold">CUSTOMERS SAY</span></h2>
+          </div>
+          <p class="vr-summary" id="verified-reviews-summary"></p>
+        </div>
+        <div class="vr-grid" id="verified-reviews-grid"></div>
+      </div>
+    </section>
+
     <!-- 10. BOOK A TABLE -->
     <section id="booking" class="booking-section">
       <div class="booking-card">
@@ -771,6 +785,7 @@
   <script src="app.js?v=20261230zd"></script>
   <script type="module" src="auth.js?v=20261230x"></script>
   <script type="module" src="site-sync.js?v=20261230h"></script>
+  <script type="module" src="reviews.js?v=20261230zg"></script>
   <script src="consent.js?v=20261230y"></script>
 </body>
 </html>

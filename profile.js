@@ -11,6 +11,9 @@ import {
   saveUserProfile,
   deleteUserProfileData,
   fetchUserOrders,
+  submitReview,
+  fetchMyReviews,
+  deleteReview,
 } from "./firebase-db.js";
 
 const ADMIN_EMAILS = (window.ADMIN_EMAILS || ["chhabratisha9@gmail.com"]).map((e) =>
@@ -26,6 +29,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 let currentUser = null;
 let profile = null;
 let orders = [];
+let myReviews = [];
 let activeTab = (location.hash || "#profile").replace("#", "") || "profile";
 
 const gateEl = document.getElementById("profile-gate");
@@ -72,6 +76,7 @@ onAuthStateChanged(auth, async (user) => {
 
   profile = await loadUserProfile(currentUser.uid, currentUser);
   orders = await fetchUserOrders(currentUser.uid, currentUser.email);
+  myReviews = await fetchMyReviews(currentUser.uid);
 
   renderHeaderStats();
   switchTab(activeTab);
@@ -275,6 +280,18 @@ function renderOrdersTab() {
     .map((o, idx) => {
       const step = stageMap[o.status] || 1;
       const isDone = o.status === "Completed";
+      const canReview = isDone && Boolean(o.firestoreId);
+      const orderRevs = myReviews.filter((r) => r.orderFirestoreId === o.firestoreId);
+      const revSummary = orderRevs.length
+        ? orderRevs
+            .map(
+              (r) =>
+                `<span class="rev-pill ${r.status === "approved" ? "is-approved" : "is-pending"}">${
+                  r.type === "dish" ? esc(r.dishName || "Dish") : "Order"
+                }: ${r.rating}★ (${r.status === "approved" ? "Published" : "Pending"})</span>`
+            )
+            .join("")
+        : "";
       return `
       <div class="p-card">
         <div class="order-card-head">
@@ -293,12 +310,16 @@ function renderOrdersTab() {
         <p style="font-size:13px;margin:8px 0 12px;">
           ${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(" · ") || "Custom Order"}
         </p>
+        ${revSummary ? `<div style="margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px;">${revSummary}</div>` : ""}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
             <strong style="font-size:18px;color:var(--crimson);">₹${Number(o.total || 0).toLocaleString("en-IN")}</strong>
             <span style="margin-left:8px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;">${esc(o.paymentMethod || "COD")} · ${esc(o.paymentStatus || "COD Pending")}${o.upiRef ? ` (${esc(o.upiRef)})` : ""}</span>
           </div>
-          <button type="button" class="btn-save" data-reorder="${idx}">Reorder →</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${canReview ? `<button type="button" class="btn-rate" data-rate-order="${idx}">${orderRevs.length ? "★ Edit / Add Review" : "★ Rate Order / Dish"}</button>` : ""}
+            <button type="button" class="btn-save" data-reorder="${idx}">Reorder →</button>
+          </div>
         </div>
       </div>`;
     })
@@ -311,7 +332,148 @@ function renderOrdersTab() {
       location.href = "index.html#set-table";
     });
   });
+
+  contentEl.querySelectorAll("[data-rate-order]").forEach((b) => {
+    b.addEventListener("click", () => openReviewModal(orders[Number(b.dataset.rateOrder)]));
+  });
 }
+
+// ---------- VERIFIED REVIEW MODAL ----------
+const revModal = document.getElementById("rev-modal");
+const revDishWrap = document.getElementById("rev-dish-picker-wrap");
+const revDishSel = document.getElementById("rev-dish-select");
+const revCommentEl = document.getElementById("rev-comment");
+const revCharNum = document.getElementById("rev-char-num");
+const revRatingLabel = document.getElementById("rev-rating-label");
+const revErrorEl = document.getElementById("rev-error");
+const revSubmitBtn = document.getElementById("rev-submit-btn");
+const revDeleteBtn = document.getElementById("rev-delete-btn");
+const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Loved it!"];
+
+let revCtx = { order: null, scope: "order", rating: 0, existingId: null };
+
+function paintRevStars(n) {
+  document.querySelectorAll("#rev-stars .rev-star").forEach((s) => {
+    s.classList.toggle("is-on", Number(s.dataset.val) <= n);
+  });
+  revRatingLabel.textContent = n ? `${n}/5 · ${RATING_LABELS[n]}` : "Tap a star (1–5)";
+}
+
+function hydrateExistingReview() {
+  if (!revCtx.order) return;
+  const dishId = revCtx.scope === "dish" ? revDishSel.value : "";
+  const existing = myReviews.find(
+    (r) =>
+      r.orderFirestoreId === revCtx.order.firestoreId &&
+      r.type === revCtx.scope &&
+      (revCtx.scope === "order" || r.dishId === dishId)
+  );
+  if (existing) {
+    revCtx.existingId = existing.id;
+    revCtx.rating = Number(existing.rating) || 0;
+    revCommentEl.value = existing.comment || "";
+    revDeleteBtn.hidden = false;
+    revSubmitBtn.textContent = "Update Review (Re-submit for Approval)";
+  } else {
+    revCtx.existingId = null;
+    revCtx.rating = 0;
+    revCommentEl.value = "";
+    revDeleteBtn.hidden = true;
+    revSubmitBtn.textContent = "Submit for Approval";
+  }
+  revCharNum.textContent = String(revCommentEl.value.length);
+  paintRevStars(revCtx.rating);
+  revErrorEl.textContent = "";
+}
+
+function setRevScope(scope) {
+  revCtx.scope = scope === "dish" ? "dish" : "order";
+  document.querySelectorAll("#rev-scope-tabs .rev-scope-btn").forEach((b) => {
+    const active = b.dataset.scope === revCtx.scope;
+    b.classList.toggle("is-active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  revDishWrap.hidden = revCtx.scope !== "dish";
+  hydrateExistingReview();
+}
+
+function openReviewModal(order) {
+  if (!order || !revModal) return;
+  revCtx.order = order;
+  document.getElementById("rev-modal-title").textContent = `Rate ${order.ref}`;
+  const items = Array.isArray(order.items) ? order.items : [];
+  revDishSel.innerHTML = items
+    .map((it) => {
+      const id = it.id || String(it.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60);
+      return `<option value="${esc(id)}" data-name="${esc(it.name || id)}">${esc(it.name || id)}</option>`;
+    })
+    .join("");
+  const dishBtn = document.querySelector('#rev-scope-tabs .rev-scope-btn[data-scope="dish"]');
+  if (dishBtn) dishBtn.disabled = !items.length;
+  revModal.hidden = false;
+  setRevScope("order");
+}
+
+function closeReviewModal() {
+  if (revModal) revModal.hidden = true;
+}
+
+document.getElementById("rev-modal-close")?.addEventListener("click", closeReviewModal);
+document.getElementById("rev-modal-x")?.addEventListener("click", closeReviewModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && revModal && !revModal.hidden) closeReviewModal();
+});
+document.querySelectorAll("#rev-scope-tabs .rev-scope-btn").forEach((b) => {
+  b.addEventListener("click", () => setRevScope(b.dataset.scope));
+});
+revDishSel?.addEventListener("change", hydrateExistingReview);
+document.querySelectorAll("#rev-stars .rev-star").forEach((s) => {
+  s.addEventListener("click", () => {
+    revCtx.rating = Number(s.dataset.val);
+    paintRevStars(revCtx.rating);
+  });
+});
+revCommentEl?.addEventListener("input", () => {
+  revCharNum.textContent = String(revCommentEl.value.length);
+});
+revSubmitBtn?.addEventListener("click", async () => {
+  if (!revCtx.order || !currentUser) return;
+  if (!revCtx.rating) {
+    revErrorEl.textContent = "Please select a star rating (1–5).";
+    return;
+  }
+  revSubmitBtn.disabled = true;
+  revErrorEl.textContent = "";
+  const opt = revDishSel.options[revDishSel.selectedIndex];
+  const res = await submitReview({
+    uid: currentUser.uid,
+    authorName: profile.displayName || currentUser.displayName,
+    orderRef: revCtx.order.ref,
+    orderFirestoreId: revCtx.order.firestoreId,
+    type: revCtx.scope,
+    dishId: revCtx.scope === "dish" ? revDishSel.value : "",
+    dishName: revCtx.scope === "dish" ? opt?.dataset?.name || opt?.textContent || "" : "",
+    rating: revCtx.rating,
+    comment: revCommentEl.value.trim(),
+  });
+  revSubmitBtn.disabled = false;
+  if (!res.ok) {
+    revErrorEl.textContent = res.error || "Could not submit review.";
+    return;
+  }
+  myReviews = await fetchMyReviews(currentUser.uid);
+  closeReviewModal();
+  renderOrdersTab();
+  toast("Review submitted! Waiting for admin approval ✓");
+});
+revDeleteBtn?.addEventListener("click", async () => {
+  if (!revCtx.existingId) return;
+  await deleteReview(revCtx.existingId);
+  myReviews = await fetchMyReviews(currentUser.uid);
+  closeReviewModal();
+  renderOrdersTab();
+  toast("Review deleted");
+});
 
 function renderFavouritesTab() {
   const favIds = profile.favourites || [];
