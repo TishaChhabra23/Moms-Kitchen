@@ -79,6 +79,7 @@
             price: `₹${d.price}`,
             desc: existingItemDesc.get(String(d.name || "").trim().toLowerCase()) || d.desc || "",
             veg: d.veg !== false,
+            available: d.available !== false,
           })),
         };
       })
@@ -90,6 +91,17 @@
       }));
 
     target.menuChapters = [coverCh, ...autoChapters];
+
+    // 3. Strip any legacy hardcoded fake combo ratings/review counts
+    if (Array.isArray(target.combos)) {
+      target.combos = target.combos.map((c) => {
+        if (!c || typeof c !== "object") return c;
+        const clean = { ...c };
+        delete clean.rating;
+        delete clean.reviews;
+        return clean;
+      });
+    }
     return target;
   }
 

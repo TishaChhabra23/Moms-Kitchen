@@ -669,15 +669,16 @@
     }
     filtered.forEach((d) => {
       const qty = tableOrder[d.id] || 0;
+      const soldOut = d.available === false;
       const row = document.createElement("div");
-      row.className = "picker-item";
+      row.className = `picker-item${soldOut ? " is-sold-out" : ""}`;
       row.innerHTML = `
         <div class="picker-thumb-wrap">
           <img class="picker-thumb" src="${d.img}" alt="${d.name}" loading="lazy" decoding="async" />
           ${qty > 0 ? `<span class="picker-count-pill">${qty}</span>` : ""}
         </div>
         <div class="picker-info">
-          <h4>${d.name} <span class="${d.veg ? "dot-veg" : "dot-nonveg"}" title="${d.veg ? "Veg" : "Non-veg"}"></span></h4>
+          <h4>${d.name} <span class="${d.veg ? "dot-veg" : "dot-nonveg"}" title="${d.veg ? "Veg" : "Non-veg"}"></span>${soldOut ? `<span class="sold-out-pill">SOLD OUT</span>` : ""}</h4>
           <p>${d.desc}</p>
         </div>
         <div class="picker-price">${DATA.brand.currency}${d.price}</div>
@@ -700,7 +701,14 @@
           <button type="button" class="btn-plus" aria-label="Add ${d.name}">+</button>
         </div>
       `;
-      $(".btn-plus", row).addEventListener("click", () => addToTable(d.id));
+      const plusBtn = $(".btn-plus", row);
+      if (soldOut && plusBtn) {
+        plusBtn.disabled = true;
+        plusBtn.title = "Currently sold out";
+        plusBtn.setAttribute("aria-label", `${d.name} is sold out`);
+      } else if (plusBtn) {
+        plusBtn.addEventListener("click", () => addToTable(d.id));
+      }
       const favBtn = $(".btn-fav", row);
       if (favBtn) {
         const getActiveCacheKey = () => {

@@ -178,7 +178,11 @@ function buildCategoryItemsText(catId, liveData) {
     const items = liveData.tableDishes.filter((d) => d.category === cleanId);
     const title = catMeta?.label || fallback?.title || cleanId.toUpperCase();
     if (items.length) {
-      const lines = items.slice(0, 18).map((d) => `• *${d.name}* — ₹${d.price}`);
+      const lines = items.slice(0, 18).map((d) =>
+        d.available === false
+          ? `• ~${d.name}~ — _(Sold out)_`
+          : `• *${d.name}* — ₹${d.price}`
+      );
       return `*${title}*\n\n${lines.join("\n")}\n\nOrder online (COD & UPI QR):\n${STOREFRONT_URL}/#set-table`;
     }
     return `*${title}*\n\nNo dishes are currently available in this category.\n\nBrowse our live menu:\n${STOREFRONT_URL}/#set-table`;
@@ -338,7 +342,7 @@ function getFeaturedDishesForSpecials(liveData) {
 function getCategoryCardDishes(catId, liveData) {
   const cleanId = catId.replace(/^cat_/, "");
   if (Array.isArray(liveData?.tableDishes)) {
-    const allInCat = liveData.tableDishes.filter((d) => d.category === cleanId);
+    const allInCat = liveData.tableDishes.filter((d) => d.category === cleanId && d.available !== false);
     if (allInCat.length) {
       // Show signature bestsellers first, then every remaining dish in the category
       const sigIds = new Set((liveData.signatureDishes || []).map((s) => s.id));

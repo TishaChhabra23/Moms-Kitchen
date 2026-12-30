@@ -123,7 +123,9 @@
             <span class="menu-item-name">${item.name}</span>
             <span class="menu-leader"></span>
             <span class="menu-item-price">${item.price}</span>
-            ${did ? `<button type="button" class="book-add-btn" data-book-add="${did}" aria-label="Add ${item.name} to cart" title="Add to cart">+</button>` : ""}
+            ${did ? (item.available === false
+              ? `<button type="button" class="book-add-btn is-sold-out" disabled aria-label="${item.name} is sold out">OUT</button>`
+              : `<button type="button" class="book-add-btn" data-book-add="${did}" aria-label="Add ${item.name} to cart" title="Add to cart">+</button>`) : ""}
           </div>
           <p class="menu-item-desc">${item.desc}</p>
         </div>`;

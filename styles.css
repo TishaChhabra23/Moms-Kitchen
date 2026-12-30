@@ -6234,3 +6234,42 @@ img {
   color: #2b0309;
   transform: translateY(-2px);
 }
+
+/* Sold Out / Out of Stock indicator */
+.sold-out-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}
+.picker-item.is-sold-out {
+  opacity: 0.58;
+}
+.picker-item.is-sold-out .picker-thumb {
+  filter: grayscale(0.75);
+}
+.picker-item.is-sold-out .btn-plus:disabled {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+.book-add-btn.is-sold-out {
+  width: auto;
+  padding: 0 6px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+  cursor: not-allowed;
+}

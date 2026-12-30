@@ -13,6 +13,7 @@
   const tabs = {
     orders: { title: "Orders", sub: "Incoming Google-verified customer orders.", subs: [] },
     reviews: { title: "Reviews", sub: "Approve or remove verified customer ratings before they appear publicly.", subs: [] },
+    analytics: { title: "Analytics", sub: "Revenue summary, best-selling dishes, payment split, and repeat customers.", subs: [] },
     pos: { title: "Quick Bill (POS)", sub: "Tap dishes for walk-in or phone orders, take Cash/UPI, and send the bill on WhatsApp.", subs: [] },
     menu: {
       title: "Menu & Combos",
@@ -151,13 +152,14 @@
   function render() {
     if (activeTab === "orders") return renderOrders();
     if (activeTab === "reviews") return renderReviews();
+    if (activeTab === "analytics") return renderAnalytics();
     if (activeTab === "pos") return renderQuickBill();
     if (activeTab === "menu") {
       if (activeSub === "categories") return renderCategories();
       if (activeSub === "combos") return renderSimpleAccordion("combo", data.combos, [
         ["badge", "Badge"], ["tag", "Tag"], ["title", "Title"], ["sub", "Included"],
         ["oldPrice", "Old ₹", "number"], ["price", "Price ₹", "number"], ["save", "Save ₹", "number"],
-      ], () => ({ badge: "NEW", tag: "COMBO", rating: "4.9", reviews: "100", title: "NEW COMBO", sub: "Included items", oldPrice: 300, price: 240, save: 60, img: "assets/images/veg-thali.jpg", bg: "linear-gradient(135deg,#3b1c0e,#6e3518)" }));
+      ], () => ({ badge: "NEW", tag: "COMBO", title: "NEW COMBO", sub: "Included items", oldPrice: 300, price: 240, save: 60, img: "assets/images/veg-thali.jpg", bg: "linear-gradient(135deg,#3b1c0e,#6e3518)" }));
       return renderDishes();
     }
     if (activeTab === "homepage") {
@@ -271,6 +273,119 @@
     const saveBtn = document.getElementById("save-all-btn");
     if (pill) pill.hidden = !isDirty;
     if (saveBtn) saveBtn.classList.toggle("is-dirty", isDirty);
+  }
+
+  // ---------- ANALYTICS DASHBOARD (PURE CSS CHARTS) ----------
+  async function renderAnalytics() {
+    const orders = window.MK_DB?.fetchAllOrdersAdmin
+      ? await window.MK_DB.fetchAllOrdersAdmin()
+      : store.getOrders();
+    const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const completed = orders.filter((o) => o.status === "Completed").length;
+    const avgOrder = orders.length ? Math.round(totalRev / orders.length) : 0;
+
+    // Repeat customers (by email or phone)
+    const custCounts = {};
+    orders.forEach((o) => {
+      const key = String(o.email || o.phone || o.uid || "").trim().toLowerCase();
+      if (!key) return;
+      custCounts[key] = (custCounts[key] || 0) + 1;
+    });
+    const uniqueCusts = Object.keys(custCounts).length;
+    const repeatCusts = Object.values(custCounts).filter((c) => c > 1).length;
+
+    // COD vs UPI split
+    let codRev = 0, upiRev = 0, codCount = 0, upiCount = 0;
+    orders.forEach((o) => {
+      const amt = Number(o.total) || 0;
+      if ((o.paymentMethod || "COD") === "UPI") { upiRev += amt; upiCount++; }
+      else { codRev += amt; codCount++; }
+    });
+    const payMax = Math.max(1, codRev, upiRev);
+
+    // Best-selling dishes
+    const dishCounts = {};
+    orders.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        const name = String(it.name || "Dish").trim();
+        dishCounts[name] = (dishCounts[name] || 0) + (Number(it.qty) || 1);
+      });
+    });
+    const topDishes = Object.entries(dishCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+    const dishMax = Math.max(1, ...topDishes.map((x) => x[1]));
+
+    // Status breakdown
+    const statuses = ["Pending", "Preparing", "Out for Delivery", "Completed"];
+    const statusCounts = statuses.map((st) => [st, orders.filter((o) => (o.status || "Pending") === st).length]);
+    const stMax = Math.max(1, ...statusCounts.map((x) => x[1]));
+
+    // Availability summary
+    const soldOutCount = data.tableDishes.filter((d) => d.available === false).length;
+
+    contentEl.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card"><small>Total Revenue</small><strong>₹${totalRev.toLocaleString("en-IN")}</strong></div>
+        <div class="stat-card"><small>Avg Order Value</small><strong>₹${avgOrder.toLocaleString("en-IN")}</strong></div>
+        <div class="stat-card"><small>Completed Orders</small><strong>${completed} / ${orders.length}</strong></div>
+        <div class="stat-card"><small>Repeat Customers</small><strong>${repeatCusts} / ${uniqueCusts}</strong></div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="panel">
+          <h3>Top Selling Dishes</h3>
+          ${topDishes.length
+            ? topDishes.map(([name, qty]) => `
+              <div class="bar-row">
+                <span class="bar-label" title="${esc(name)}">${esc(name)}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((qty / dishMax) * 100)}%"></div></div>
+                <span class="bar-val">${qty} sold</span>
+              </div>`).join("")
+            : `<p style="color:var(--muted);font-size:13px;margin:0;">No dish sales recorded yet.</p>`}
+        </div>
+
+        <div class="panel">
+          <h3>Payment Split (COD vs UPI)</h3>
+          <div class="bar-row">
+            <span class="bar-label">Cash on Delivery</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((codRev / payMax) * 100)}%"></div></div>
+            <span class="bar-val">₹${codRev.toLocaleString("en-IN")}</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">UPI QR Pay</span>
+            <div class="bar-track"><div class="bar-fill is-gold" style="width:${Math.round((upiRev / payMax) * 100)}%"></div></div>
+            <span class="bar-val">₹${upiRev.toLocaleString("en-IN")}</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">${codCount} COD orders · ${upiCount} UPI orders</p>
+        </div>
+
+        <div class="panel">
+          <h3>Order Status Breakdown</h3>
+          ${statusCounts.map(([st, cnt]) => `
+            <div class="bar-row">
+              <span class="bar-label">${esc(st)}</span>
+              <div class="bar-track"><div class="bar-fill ${st === "Completed" ? "is-gold" : ""}" style="width:${Math.round((cnt / stMax) * 100)}%"></div></div>
+              <span class="bar-val">${cnt}</span>
+            </div>`).join("")}
+        </div>
+
+        <div class="panel">
+          <h3>Menu Availability</h3>
+          <div class="bar-row">
+            <span class="bar-label">In Stock</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(((data.tableDishes.length - soldOutCount) / Math.max(1, data.tableDishes.length)) * 100)}%"></div></div>
+            <span class="bar-val">${data.tableDishes.length - soldOutCount}</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Sold Out</span>
+            <div class="bar-track"><div class="bar-fill is-gold" style="width:${Math.round((soldOutCount / Math.max(1, data.tableDishes.length)) * 100)}%"></div></div>
+            <span class="bar-val">${soldOutCount}</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Toggle dishes In Stock / Sold Out under <strong>Menu &amp; Combos → Dishes</strong>.</p>
+        </div>
+      </div>
+    `;
   }
 
   // ---------- ORDERS (FIRESTORE + LOCAL) ----------
@@ -582,7 +697,10 @@
               <img class="sum-thumb" src="${esc(d.img)}" alt="" />
               <div><div class="sum-title">${esc(d.name)}</div><div class="sum-meta">${esc(d.category)} · ${esc(d.desc)}</div></div>
             </div>
-            <div class="sum-right"><span>₹${d.price}</span><span>Edit ▾</span></div>
+            <div class="sum-right">
+              <button type="button" class="stock-toggle-btn ${d.available === false ? "is-out" : "is-in"}" data-toggle-stock="${i}">${d.available === false ? "Sold Out" : "In Stock"}</button>
+              <span>₹${d.price}</span><span>Edit ▾</span>
+            </div>
           </summary>
           <div class="accordion-body">
             <div class="grid-3">
@@ -604,6 +722,15 @@
       setDirty(true);
       renderDishes();
     });
+    contentEl.querySelectorAll("[data-toggle-stock]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const idx = Number(b.dataset.toggleStock);
+      data.tableDishes[idx].available = data.tableDishes[idx].available === false ? true : false;
+      setDirty(true);
+      renderDishes();
+      toast(`${data.tableDishes[idx].name} marked ${data.tableDishes[idx].available ? "In Stock" : "Sold Out"} — click Save Changes`);
+    }));
     contentEl.querySelectorAll("[data-del-dish]").forEach((b) => b.addEventListener("click", () => { data.tableDishes.splice(Number(b.dataset.delDish), 1); setDirty(true); renderDishes(); }));
     bindFields("dish", data.tableDishes);
     bindUploads();
