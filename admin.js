@@ -66,6 +66,7 @@
     if (window.MK_DB?.saveSiteConfigToFirestore) {
       const res = await window.MK_DB.saveSiteConfigToFirestore(data);
       if (res?.ok) {
+        setDirty(false);
         toast("Published live globally for all users!");
       } else {
         toast(`Saved locally only — ${res?.error || "cloud publish failed"}`);
@@ -260,14 +261,32 @@
     });
   }
 
+  let orderStatusFilter = "all";
+  let orderSearchQuery = "";
+  let cachedOrders = [];
+  let isDirty = false;
+  function setDirty(flag) {
+    isDirty = Boolean(flag);
+    const pill = document.getElementById("unsaved-pill");
+    const saveBtn = document.getElementById("save-all-btn");
+    if (pill) pill.hidden = !isDirty;
+    if (saveBtn) saveBtn.classList.toggle("is-dirty", isDirty);
+  }
+
   // ---------- ORDERS (FIRESTORE + LOCAL) ----------
-  async function renderOrders() {
-    const orders = window.MK_DB?.fetchAllOrdersAdmin
-      ? await window.MK_DB.fetchAllOrdersAdmin()
-      : store.getOrders();
+  async function renderOrders(reuseCache = false) {
+    if (!reuseCache || !cachedOrders.length) {
+      cachedOrders = window.MK_DB?.fetchAllOrdersAdmin
+        ? await window.MK_DB.fetchAllOrdersAdmin()
+        : store.getOrders();
+    }
+    const orders = cachedOrders;
     document.getElementById("orders-badge").textContent = String(orders.length);
     const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
     const pending = orders.filter((o) => o.status === "Pending").length;
+
+    const statusClass = (st) => `st-${String(st || "Pending").toLowerCase().replace(/\s+/g, "-")}`;
+    const payClass = (ps) => ps === "Paid" ? "pay-paid" : ps === "Awaiting Verification" ? "pay-await" : "pay-cod";
 
     const buildWaUrl = (o) => {
       const digits = String(o.phone || "").replace(/\D/g, "");
@@ -280,69 +299,101 @@
         itemsTxt ? `Items: ${itemsTxt}` : "",
         `Total: ₹${Number(o.total || 0).toLocaleString("en-IN")} (${o.paymentMethod || "COD"} - ${o.paymentStatus || "COD Pending"})`,
         o.status === "Completed"
-          ? "Hope you loved your meal! Reply with your feedback anytime."
+          ? "Hope you loved your meal! Leave a review anytime in My Profile → Order History."
           : "Order again anytime: https://moms-kitchen-one.vercel.app/",
       ].filter(Boolean).join("\n");
       return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
     };
 
-    const syncRowWaLink = (idx) => {
-      const link = contentEl.querySelector(`[data-wa-idx="${idx}"]`);
-      const url = orders[idx] ? buildWaUrl(orders[idx]) : "";
-      if (link && url) link.href = url;
-    };
-
-    const syncPendingStat = () => {
-      const pEl = contentEl.querySelector("#stat-pending-count");
-      if (pEl) pEl.textContent = String(orders.filter((o) => o.status === "Pending").length);
-    };
+    const q = orderSearchQuery.trim().toLowerCase();
+    const visible = orders
+      .map((o, idx) => ({ o, idx }))
+      .filter(({ o }) => {
+        if (orderStatusFilter !== "all" && (o.status || "Pending") !== orderStatusFilter) return false;
+        if (!q) return true;
+        return (
+          String(o.ref || "").toLowerCase().includes(q) ||
+          String(o.customerName || "").toLowerCase().includes(q) ||
+          String(o.phone || "").toLowerCase().includes(q) ||
+          String(o.email || "").toLowerCase().includes(q)
+        );
+      });
 
     contentEl.innerHTML = `
       <div class="stats-row">
         <div class="stat-card"><small>Orders</small><strong>${orders.length}</strong></div>
-        <div class="stat-card"><small>Pending</small><strong id="stat-pending-count">${pending}</strong></div>
+        <div class="stat-card ${pending > 0 ? "is-alert" : ""}"><small>Pending</small><strong id="stat-pending-count">${pending}</strong></div>
         <div class="stat-card"><small>Dishes</small><strong>${data.tableDishes.length}</strong></div>
         <div class="stat-card"><small>Revenue</small><strong>₹${totalRev.toLocaleString("en-IN")}</strong></div>
       </div>
       <div class="panel">
-        <h3>Customer Orders</h3>
-        ${!orders.length
-          ? `<p style="color:var(--muted);font-size:13px;margin:0;">No orders yet. Orders confirmed by Google-signed-in customers appear here automatically.</p>`
-          : `<div style="overflow-x:auto"><table class="data-table">
-              <thead><tr><th>Ref</th><th>Customer</th><th>Items</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead>
-              <tbody>${orders.map((o, i) => `
-                <tr>
-                  <td><strong>${esc(o.ref)}</strong><br/><small style="color:var(--muted)">${esc(o.date || "")} ${esc(o.time || "")}</small></td>
-                  <td>${esc(o.customerName)}<br/><small style="color:var(--muted)">${esc(o.email || o.phone)}</small></td>
-                  <td>${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ") || "—"}<br/><small style="color:var(--muted)">${esc(o.fulfilment)}</small></td>
-                  <td>
-                    <strong>${esc(o.paymentMethod || "COD")}</strong>${o.upiRef ? `<br/><small style="color:var(--muted)">UTR: ${esc(o.upiRef)}</small>` : ""}<br/>
-                    <select data-pay-idx="${i}" data-fid="${esc(o.firestoreId || "")}" style="margin-top:4px;font-size:11px;">
-                      ${["COD Pending", "Awaiting Verification", "Paid"].map((ps) => `<option ${(o.paymentStatus || "COD Pending") === ps ? "selected" : ""}>${ps}</option>`).join("")}
-                    </select>
-                  </td>
-                  <td><strong>₹${Number(o.total || 0).toLocaleString("en-IN")}</strong></td>
-                  <td>
-                    <select data-order-idx="${i}" data-fid="${esc(o.firestoreId || "")}">
-                      ${["Pending", "Preparing", "Out for Delivery", "Completed"].map((st) => `<option ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
-                    </select>
-                    ${(() => {
-                      const url = buildWaUrl(o);
-                      if (!url) return "";
-                      return `<a data-wa-idx="${i}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">WhatsApp ↗</a>`;
-                    })()}
-                  </td>
-                </tr>`).join("")}
-              </tbody>
-            </table></div>`}
+        <div class="orders-toolbar">
+          <div class="order-filter-pills" role="tablist" aria-label="Filter orders by status">
+            ${["all", "Pending", "Preparing", "Out for Delivery", "Completed"]
+              .map((st) => `<button type="button" class="of-pill ${orderStatusFilter === st ? "is-active" : ""}" data-of="${esc(st)}">${st === "all" ? `All (${orders.length})` : st}</button>`)
+              .join("")}
+          </div>
+          <input type="search" class="orders-search" id="orders-search-input" placeholder="Search #MK-ref, name, or phone..." value="${esc(orderSearchQuery)}" />
+        </div>
+        ${!visible.length
+          ? `<p style="color:var(--muted);font-size:13px;margin:8px 0 0;">${!orders.length ? "No orders yet. Orders confirmed by Google-signed-in customers appear here automatically." : "No orders match your filter/search."}</p>`
+          : `<div class="orders-grid">${visible.map(({ o, idx: i }) => {
+              const st = o.status || "Pending";
+              const ps = o.paymentStatus || "COD Pending";
+              const url = buildWaUrl(o);
+              return `
+              <article class="order-card ${statusClass(st)}">
+                <div class="oc-top">
+                  <div>
+                    <span class="oc-ref">${esc(o.ref)}</span>
+                    <span class="oc-meta">${esc(o.customerName)} · ${esc(o.phone || o.email || "")}</span>
+                    <span class="oc-meta">${esc(o.date || "")} ${esc(o.time || "")}${o.fulfilment ? ` · ${esc(o.fulfilment)}` : ""}</span>
+                  </div>
+                  <strong class="oc-total">₹${Number(o.total || 0).toLocaleString("en-IN")}</strong>
+                </div>
+                <div class="oc-badges">
+                  <span class="oc-pill ${statusClass(st)}">${esc(st)}</span>
+                  <span class="oc-pill ${payClass(ps)}">${esc(o.paymentMethod || "COD")} · ${esc(ps)}</span>
+                  ${o.upiRef ? `<span class="oc-pill pay-cod">UTR: ${esc(o.upiRef)}</span>` : ""}
+                </div>
+                <div class="oc-items">${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ") || "Custom Order"}${o.address ? `<br/><small style="color:var(--muted);">📍 ${esc(o.address)}</small>` : ""}${o.notes ? `<br/><small style="color:var(--muted);">📝 ${esc(o.notes)}</small>` : ""}</div>
+                <div class="oc-controls">
+                  <select data-order-idx="${i}" data-fid="${esc(o.firestoreId || "")}" aria-label="Order status">
+                    ${["Pending", "Preparing", "Out for Delivery", "Completed"].map((opt) => `<option ${st === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                  </select>
+                  <select data-pay-idx="${i}" data-fid="${esc(o.firestoreId || "")}" aria-label="Payment status">
+                    ${["COD Pending", "Awaiting Verification", "Paid"].map((opt) => `<option ${ps === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                  </select>
+                  ${url ? `<a data-wa-idx="${i}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="oc-wa-btn">WhatsApp ↗</a>` : ""}
+                </div>
+              </article>`;
+            }).join("")}</div>`}
       </div>`;
+
+    contentEl.querySelectorAll("[data-of]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        orderStatusFilter = btn.dataset.of;
+        renderOrders(true);
+      });
+    });
+
+    const searchEl = document.getElementById("orders-search-input");
+    if (searchEl) {
+      searchEl.addEventListener("input", () => {
+        orderSearchQuery = searchEl.value;
+        const pos = searchEl.selectionStart;
+        renderOrders(true);
+        const next = document.getElementById("orders-search-input");
+        if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch {} }
+      });
+    }
 
     contentEl.querySelectorAll("[data-pay-idx]").forEach((sel) => {
       sel.addEventListener("change", async () => {
         const idx = Number(sel.dataset.payIdx);
         const fid = sel.dataset.fid;
         if (orders[idx]) orders[idx].paymentStatus = sel.value;
-        syncRowWaLink(idx);
+        renderOrders(true);
         if (fid && window.MK_DB?.updateOrderPaymentStatusInFirestore) {
           await window.MK_DB.updateOrderPaymentStatusInFirestore(fid, sel.value);
         }
@@ -359,8 +410,7 @@
         const idx = Number(sel.dataset.orderIdx);
         const fid = sel.dataset.fid;
         if (orders[idx]) orders[idx].status = sel.value;
-        syncRowWaLink(idx);
-        syncPendingStat();
+        renderOrders(true);
         if (fid && window.MK_DB?.updateOrderStatusInFirestore) {
           await window.MK_DB.updateOrderStatusInFirestore(fid, sel.value);
         }
@@ -551,9 +601,10 @@
     document.getElementById("menu-cat-filter").addEventListener("change", (e) => { menuFilter = e.target.value; renderDishes(); });
     document.getElementById("add-dish-btn").addEventListener("click", () => {
       data.tableDishes.unshift({ id: `dish-${Date.now()}`, category: menuFilter !== "all" ? menuFilter : data.tableCategories[0]?.id || "sabzis", name: "NEW DISH", price: 150, veg: true, desc: "Fresh homestyle dish.", img: "assets/images/veg-thali.jpg" });
+      setDirty(true);
       renderDishes();
     });
-    contentEl.querySelectorAll("[data-del-dish]").forEach((b) => b.addEventListener("click", () => { data.tableDishes.splice(Number(b.dataset.delDish), 1); renderDishes(); }));
+    contentEl.querySelectorAll("[data-del-dish]").forEach((b) => b.addEventListener("click", () => { data.tableDishes.splice(Number(b.dataset.delDish), 1); setDirty(true); renderDishes(); }));
     bindFields("dish", data.tableDishes);
     bindUploads();
   }
@@ -861,6 +912,7 @@
         const i = Number(el.getAttribute(`data-${prefix}`));
         const k = el.dataset.k;
         arr[i][k] = el.type === "number" ? Number(el.value) || 0 : el.value;
+        setDirty(true);
         if (k === "img") {
           const prev = el.closest(".img-row")?.querySelector(".img-prev");
           if (prev) prev.src = el.value;
@@ -898,13 +950,20 @@
   const [initTab, initSub] = (location.hash || "#orders").replace("#", "").split(":");
   switchTab(initTab || "orders", initSub || "");
 
-  // Pull latest global Firestore config when Admin Studio opens (so editing from another PC stays in sync)
+  // Pull latest global Firestore config & pending reviews count when Admin Studio opens
   (async () => {
     for (let attempt = 0; attempt < 15 && !window.MK_DB?.loadSiteConfigFromFirestore; attempt++) {
       await new Promise((r) => setTimeout(r, 120));
     }
     if (!window.MK_DB?.loadSiteConfigFromFirestore) return;
-    const remote = await window.MK_DB.loadSiteConfigFromFirestore();
+    const [remote, allRevs] = await Promise.all([
+      window.MK_DB.loadSiteConfigFromFirestore(),
+      window.MK_DB.fetchAllReviewsAdmin ? window.MK_DB.fetchAllReviewsAdmin() : Promise.resolve([]),
+    ]);
+    const revBadge = document.getElementById("reviews-badge");
+    if (revBadge && Array.isArray(allRevs)) {
+      revBadge.textContent = String(allRevs.filter((r) => r.status === "pending").length);
+    }
     if (remote?.data) {
       data = remote.data;
       store.saveData(data);

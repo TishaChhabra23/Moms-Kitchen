@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261230w" />
+  <link rel="stylesheet" href="admin.css?v=20261231d" />
 </head>
 <body class="is-locked">
   <!-- Admin Access Gate (Firebase Google Auth) -->
@@ -35,13 +35,13 @@
       </div>
 
       <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
-        <button type="button" class="nav-item is-active" data-tab="orders"><span>Orders</span><b id="orders-badge">0</b></button>
-        <button type="button" class="nav-item" data-tab="reviews"><span>Reviews</span><b id="reviews-badge">0</b></button>
-        <button type="button" class="nav-item" data-tab="pos"><span>Quick Bill</span></button>
-        <button type="button" class="nav-item" data-tab="menu"><span>Menu &amp; Combos</span></button>
-        <button type="button" class="nav-item" data-tab="homepage"><span>Homepage</span></button>
-        <button type="button" class="nav-item" data-tab="book"><span>Menu Book</span></button>
-        <button type="button" class="nav-item" data-tab="settings"><span>Settings</span></button>
+        <button type="button" class="nav-item is-active" data-tab="orders"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span></span><b id="orders-badge">0</b></button>
+        <button type="button" class="nav-item" data-tab="reviews"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Reviews</span></span><b id="reviews-badge">0</b></button>
+        <button type="button" class="nav-item" data-tab="pos"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="14" x2="12" y2="14"/></svg><span>Quick Bill</span></span></button>
+        <button type="button" class="nav-item" data-tab="menu"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M5 11a7 7 0 0 1 14 0M3 15h18M8 19h8"/></svg><span>Menu &amp; Combos</span></span></button>
+        <button type="button" class="nav-item" data-tab="homepage"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Homepage</span></span></button>
+        <button type="button" class="nav-item" data-tab="book"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Menu Book</span></span></button>
+        <button type="button" class="nav-item" data-tab="settings"><span class="nav-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></span></button>
       </nav>
 
       <div class="sidebar-footer">
@@ -57,6 +57,7 @@
           <p id="page-sub">Manage incoming customer orders.</p>
         </div>
         <div class="topbar-actions">
+          <span class="unsaved-pill" id="unsaved-pill" hidden>● Unsaved edits</span>
           <button type="button" class="btn-secondary" id="export-json-btn">Export</button>
           <button type="button" class="btn-primary" id="save-all-btn">Save Changes</button>
         </div>
@@ -73,7 +74,7 @@
   <script src="firebase-config.js?v=20261229p"></script>
   <script src="site-store.js?v=20261230zj"></script>
   <script type="module" src="firebase-db.js?v=20261230zi"></script>
-  <script src="admin.js?v=20261230zg"></script>
+  <script src="admin.js?v=20261231d"></script>
   <script type="module" src="admin-guard.js?v=20261229u"></script>
 </body>
 </html>
