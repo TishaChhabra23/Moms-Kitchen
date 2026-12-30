@@ -246,16 +246,29 @@ function buildDishCarouselPayload(dishes, bodyText = "Swipe left to browse — t
   };
 }
 
-// Sends dishes as a horizontal swipeable carousel slider (falls back gracefully to vertical cards if needed)
+// Sends dishes as horizontal swipeable carousel slider(s) (10 cards max per Meta carousel)
 async function sendDishCards(to, dishes, bodyText) {
   if (!Array.isArray(dishes) || !dishes.length) return { ok: true };
-  if (dishes.length >= 2) {
-    const res = await sendWhatsAppMessage(to, buildDishCarouselPayload(dishes, bodyText));
-    if (res?.ok) return res;
-    console.warn("Carousel send failed, falling back to individual cards:", res?.status);
+  // Split into chunks of 10 (Meta's carousel limit), keeping any trailing chunk >= 2
+  const chunks = [];
+  for (let i = 0; i < dishes.length; i += 10) {
+    chunks.push(dishes.slice(i, i + 10));
   }
-  for (const dish of dishes) {
-    await sendWhatsAppMessage(to, buildDishCtaCardPayload(dish));
+  if (chunks.length > 1 && chunks[chunks.length - 1].length === 1) {
+    // Rebalance last 1 card so both sliders have >= 2 cards (e.g. 12 -> 10 + 2, 11 -> 9 + 2)
+    chunks[chunks.length - 1].unshift(chunks[chunks.length - 2].pop());
+  }
+  for (let c = 0; c < chunks.length; c++) {
+    const chunk = chunks[c];
+    const label = chunks.length > 1 ? `${bodyText} (${c + 1}/${chunks.length})` : bodyText;
+    if (chunk.length >= 2) {
+      const res = await sendWhatsAppMessage(to, buildDishCarouselPayload(chunk, label));
+      if (res?.ok) continue;
+      console.warn("Carousel send failed, falling back to individual cards:", res?.status);
+    }
+    for (const dish of chunk) {
+      await sendWhatsAppMessage(to, buildDishCtaCardPayload(dish));
+    }
   }
   return { ok: true };
 }
@@ -322,25 +335,14 @@ function getFeaturedDishesForSpecials(liveData) {
   ];
 }
 
-function getCategoryCardDishes(catId, liveData, maxCards = 5) {
+function getCategoryCardDishes(catId, liveData) {
   const cleanId = catId.replace(/^cat_/, "");
   if (Array.isArray(liveData?.tableDishes)) {
     const allInCat = liveData.tableDishes.filter((d) => d.category === cleanId);
     if (allInCat.length) {
-      // Prioritize dishes that have unique images and match signature bestsellers first
+      // Show signature bestsellers first, then every remaining dish in the category
       const sigIds = new Set((liveData.signatureDishes || []).map((s) => s.id));
-      const ranked = [...allInCat].sort((a, b) => (sigIds.has(b.id) ? 1 : 0) - (sigIds.has(a.id) ? 1 : 0));
-      const picked = [];
-      const seenImgs = new Set();
-      for (const d of ranked) {
-        const key = String(d.img || "").trim();
-        if (!seenImgs.has(key)) {
-          seenImgs.add(key);
-          picked.push(d);
-        }
-        if (picked.length >= maxCards) break;
-      }
-      return picked.length ? picked : allInCat.slice(0, maxCards);
+      return [...allInCat].sort((a, b) => (sigIds.has(b.id) ? 1 : 0) - (sigIds.has(a.id) ? 1 : 0));
     }
   }
   return getFeaturedDishesForSpecials(liveData).slice(0, 3);
@@ -388,7 +390,7 @@ async function handleIncomingMessage(msg, liveData) {
       type: "text",
       text: { body: buildCategoryItemsText(replyId, liveData), preview_url: false },
     });
-    const cards = getCategoryCardDishes(replyId, liveData, 5);
+    const cards = getCategoryCardDishes(replyId, liveData);
     const catMeta = (liveData?.tableCategories || []).find((c) => c.id === replyId.replace(/^cat_/, ""));
     const catTitle = catMeta?.label || "Our Dishes";
     return sendDishCards(from, cards, `Swipe to browse *${catTitle}* — tap *Order now* on any dish!`);
