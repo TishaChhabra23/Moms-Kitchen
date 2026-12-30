@@ -5488,7 +5488,8 @@ img {
 
 /* ---------- GRAPHICAL ARTISANAL MENU BOOK COVER ---------- */
 .book-face.cover-front {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   padding: 28px 26px !important;
   background:
