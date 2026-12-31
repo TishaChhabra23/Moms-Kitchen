@@ -4883,12 +4883,20 @@ img {
     border-radius: 24px !important;
   }
   .footer-top-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .footer-headline span,
+  .footer-headline strong {
+    font-size: clamp(20px, 6vw, 28px);
+    line-height: 1.08;
   }
   .footer-brand-mark {
-    align-self: flex-end;
+    flex-shrink: 0;
+    align-items: flex-end;
     text-align: right;
   }
   .footer-bottom-bar {
