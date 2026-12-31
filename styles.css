@@ -4887,6 +4887,10 @@ img {
     align-items: flex-start;
     gap: 14px;
   }
+  .footer-brand-mark {
+    align-self: flex-end;
+    text-align: right;
+  }
   .footer-bottom-bar {
     flex-direction: column;
     gap: 6px;
