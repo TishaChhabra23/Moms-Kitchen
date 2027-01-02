@@ -118,7 +118,11 @@ function switchTab(tab) {
   activeTab = ["profile", "addresses", "orders", "favourites", "privacy"].includes(tab) ? tab : "profile";
   location.hash = activeTab;
   document.querySelectorAll("#prof-tabs .p-tab").forEach((b) => {
-    b.classList.toggle("is-active", b.dataset.tab === activeTab);
+    const isActive = b.dataset.tab === activeTab;
+    b.classList.toggle("is-active", isActive);
+    if (isActive && window.innerWidth <= 768) {
+      b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    }
   });
   if (activeTab === "profile") renderProfileTab();
   else if (activeTab === "addresses") renderAddressesTab();
