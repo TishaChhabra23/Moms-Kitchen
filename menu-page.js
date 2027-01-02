@@ -83,6 +83,7 @@
     cart[id] = (Number(cart[id]) || 0) + 1;
     writeCart(cart);
     syncCartUI();
+    window.MK_DB?.trackFunnelEvent?.("cartAdds");
   }
 
   window.MK_ADD_TO_TABLE = addToSharedCart;

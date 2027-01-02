@@ -73,6 +73,13 @@ rules_version = '2';
 //   - detail: string (optional, 0-300 chars) - Short summary of old -> new change
 //   - createdAt: timestamp (required) - Server timestamp
 //
+// Collection: metrics
+// Document ID: {dateId} (strictly YYYY-MM-DD, regex ^\d{4}-\d{2}-\d{2}$)
+// Fields (all optional non-negative integers, zero PII):
+//   - cartAdds: number (optional, 0-1000000) - Daily cart addition count
+//   - checkoutViews: number (optional, 0-1000000) - Daily checkout view count
+//   - ordersSubmitted: number (optional, 0-1000000) - Daily order submission count
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -361,6 +368,51 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    // Validate YYYY-MM-DD date document ID format
+    function isValidDateId(dateId) {
+      return dateId is string
+        && dateId.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidMetricCounter(data, field) {
+      return !(field in data)
+        || (data[field] is int && data[field] >= 0 && data[field] <= 1000000);
+    }
+
+    function isValidMetricDoc(data) {
+      let allowedFields = ['cartAdds', 'checkoutViews', 'ordersSubmitted'];
+      return hasOnlyAllowedFields(allowedFields)
+        && isValidMetricCounter(data, 'cartAdds')
+        && isValidMetricCounter(data, 'checkoutViews')
+        && isValidMetricCounter(data, 'ordersSubmitted');
+    }
+
+    function isValidMetricInit(data, field) {
+      return !(field in data)
+        || (data[field] is int && (data[field] == 0 || data[field] == 1));
+    }
+
+    function isValidMetricIncrement(field) {
+      return (field in request.resource.data)
+        && (
+          ((field in resource.data)
+            && request.resource.data[field] == resource.data[field] + 1)
+          || (!(field in resource.data)
+            && request.resource.data[field] == 1)
+        );
+    }
+
+    function isValidMetricUpdate(data) {
+      let changed = data.diff(resource.data).affectedKeys();
+      return isValidMetricDoc(data)
+        && changed.size() == 1
+        && (
+          ('cartAdds' in changed && isValidMetricIncrement('cartAdds'))
+          || ('checkoutViews' in changed && isValidMetricIncrement('checkoutViews'))
+          || ('ordersSubmitted' in changed && isValidMetricIncrement('ordersSubmitted'))
+        );
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -461,6 +513,26 @@ service cloud.firestore {
 
       // Strictly immutable read-only audit log
       allow update, delete: if false;
+    }
+
+    // Daily Checkout Funnel Counters (zero PII, admin-only reads, strict +1 increments)
+    match /metrics/{dateId} {
+      // Only verified admin can read funnel metrics
+      allow read: if isAdmin();
+
+      // Anyone can initialize today's counter doc with allowed fields set to 0 or 1
+      allow create: if isValidDateId(dateId)
+        && isValidMetricDoc(request.resource.data)
+        && isValidMetricInit(request.resource.data, 'cartAdds')
+        && isValidMetricInit(request.resource.data, 'checkoutViews')
+        && isValidMetricInit(request.resource.data, 'ordersSubmitted');
+
+      // Allow incrementing exactly one counter field by 1 (or initializing a missing field to 1)
+      allow update: if isValidDateId(dateId)
+        && isValidMetricUpdate(request.resource.data);
+
+      // Metric history cannot be deleted
+      allow delete: if false;
     }
 
     // Default deny all other collections and paths

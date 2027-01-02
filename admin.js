@@ -466,9 +466,12 @@
 
   // ---------- ANALYTICS DASHBOARD (PURE CSS CHARTS) ----------
   async function renderAnalytics() {
-    const orders = window.MK_DB?.fetchAllOrdersAdmin
-      ? await window.MK_DB.fetchAllOrdersAdmin()
-      : store.getOrders();
+    const [orders, funnel] = await Promise.all([
+      window.MK_DB?.fetchAllOrdersAdmin ? window.MK_DB.fetchAllOrdersAdmin() : Promise.resolve(store.getOrders()),
+      window.MK_DB?.fetchFunnelMetricsAdmin ? window.MK_DB.fetchFunnelMetricsAdmin(7) : Promise.resolve({ cartAdds: 0, checkoutViews: 0, ordersSubmitted: 0 }),
+    ]);
+    const fnMax = Math.max(1, funnel.cartAdds, funnel.checkoutViews, funnel.ordersSubmitted);
+    const fnPct = (n, base) => (base > 0 ? `${Math.round((n / base) * 100)}%` : "—");
     const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
     const completed = orders.filter((o) => o.status === "Completed").length;
     const avgOrder = orders.length ? Math.round(totalRev / orders.length) : 0;
@@ -587,6 +590,26 @@
             <span class="bar-val">${soldOutCount}</span>
           </div>
           <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Toggle dishes In Stock / Sold Out under <strong>Menu &amp; Combos → Dishes</strong>.</p>
+        </div>
+
+        <div class="panel" style="grid-column: 1 / -1;">
+          <h3>7-Day Checkout Funnel</h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Privacy-safe daily session counters (no personal data stored). Cart → Checkout: <strong>${fnPct(funnel.checkoutViews, funnel.cartAdds)}</strong> · Checkout → Order: <strong>${fnPct(funnel.ordersSubmitted, funnel.checkoutViews)}</strong></p>
+          <div class="bar-row">
+            <span class="bar-label">Added to Cart</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((funnel.cartAdds / fnMax) * 100)}%"></div></div>
+            <span class="bar-val">${funnel.cartAdds}</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Opened Checkout</span>
+            <div class="bar-track"><div class="bar-fill is-gold" style="width:${Math.round((funnel.checkoutViews / fnMax) * 100)}%"></div></div>
+            <span class="bar-val">${funnel.checkoutViews}</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Submitted Order</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((funnel.ordersSubmitted / fnMax) * 100)}%"></div></div>
+            <span class="bar-val">${funnel.ordersSubmitted}</span>
+          </div>
         </div>
       </div>
     `;

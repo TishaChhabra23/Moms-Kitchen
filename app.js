@@ -759,6 +759,7 @@
     renderPickerList();
     renderCustomTable();
     renderTicket();
+    window.MK_DB?.trackFunnelEvent?.("cartAdds");
   }
   window.MK_ADD_TO_TABLE = (dishId) => {
     addToTable(dishId);
@@ -2229,6 +2230,18 @@
   setPaymentMethod(selectedPayment);
   updateLiveBookingTicket();
 
+  // Funnel tracking: fire checkoutViews once per session when #booking enters view
+  const bookingSec = document.getElementById("booking");
+  if (bookingSec && "IntersectionObserver" in window) {
+    const fnObs = new IntersectionObserver((entries) => {
+      if (entries.some((en) => en.isIntersecting)) {
+        window.MK_DB?.trackFunnelEvent?.("checkoutViews");
+        fnObs.disconnect();
+      }
+    }, { threshold: 0.25 });
+    fnObs.observe(bookingSec);
+  }
+
   $("#booking-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("#guest-name").value.trim();
@@ -2310,6 +2323,7 @@
       let cloudId = null;
       if (window.MK_DB?.createOrderInFirestore) {
         cloudId = await window.MK_DB.createOrderInFirestore(orderRecord);
+        if (cloudId) window.MK_DB?.trackFunnelEvent?.("ordersSubmitted");
       }
       $("#booking-stamp").hidden = false;
       $("#booking-stamp").textContent = "CONFIRMED";

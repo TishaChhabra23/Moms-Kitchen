@@ -15,6 +15,7 @@ import {
   orderBy,
   getDocs,
   updateDoc,
+  increment,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -426,6 +427,61 @@ export async function fetchAuditLogsAdmin(maxRows = 100) {
   }
 }
 
+// ---------- CHECKOUT FUNNEL METRICS (PRIVACY-SAFE DAILY COUNTERS) ----------
+function todayDateKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export async function trackFunnelEvent(field) {
+  const allowed = ["cartAdds", "checkoutViews", "ordersSubmitted"];
+  if (!allowed.includes(field)) return false;
+  const day = todayDateKey();
+  // Dedupe per browser session per day so 1 user tapping "+" 10 times counts once
+  const sKey = `mk_fn_${day}_${field}`;
+  if (field !== "ordersSubmitted") {
+    try {
+      if (sessionStorage.getItem(sKey)) return false;
+      sessionStorage.setItem(sKey, "1");
+    } catch {}
+  }
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await setDoc(doc(db, "metrics", day), { [field]: increment(1) }, { merge: true });
+    return true;
+  } catch (err) {
+    console.warn("Funnel track skipped:", err.message);
+    return false;
+  }
+}
+
+export async function fetchFunnelMetricsAdmin(days = 7) {
+  const db = getDb();
+  if (!db) return { cartAdds: 0, checkoutViews: 0, ordersSubmitted: 0, days: 0 };
+  try {
+    const keys = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(Date.now() - i * 86400000);
+      keys.push(d.toISOString().slice(0, 10));
+    }
+    const snaps = await Promise.all(keys.map((k) => getDoc(doc(db, "metrics", k)).catch(() => null)));
+    const totals = { cartAdds: 0, checkoutViews: 0, ordersSubmitted: 0, days: 0 };
+    snaps.forEach((s) => {
+      if (s && s.exists()) {
+        const d = s.data() || {};
+        totals.cartAdds += Number(d.cartAdds || 0);
+        totals.checkoutViews += Number(d.checkoutViews || 0);
+        totals.ordersSubmitted += Number(d.ordersSubmitted || 0);
+        totals.days += 1;
+      }
+    });
+    return totals;
+  } catch (err) {
+    console.warn("Funnel read skipped:", err.message);
+    return { cartAdds: 0, checkoutViews: 0, ordersSubmitted: 0, days: 0 };
+  }
+}
+
 // Expose helper on window for non-module scripts (app.js, admin.js)
 window.MK_DB = {
   loadUserProfile,
@@ -447,4 +503,6 @@ window.MK_DB = {
   deleteReview,
   logAdminAction,
   fetchAuditLogsAdmin,
+  trackFunnelEvent,
+  fetchFunnelMetricsAdmin,
 };
