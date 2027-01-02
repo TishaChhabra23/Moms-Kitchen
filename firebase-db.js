@@ -394,6 +394,38 @@ export async function deleteReview(reviewId) {
   }
 }
 
+// ---------- IMMUTABLE ADMIN AUDIT LOG ----------
+export async function logAdminAction({ actor = "chhabratisha9@gmail.com", action, target = "", detail = "" }) {
+  const db = getDb();
+  if (!db || !action) return false;
+  try {
+    await addDoc(collection(db, "auditLogs"), {
+      actor: String(actor || "admin").slice(0, 254),
+      action: String(action).slice(0, 80),
+      target: String(target || "").slice(0, 120),
+      detail: String(detail || "").slice(0, 300),
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch (err) {
+    console.warn("Audit log write skipped:", err.message);
+    return false;
+  }
+}
+
+export async function fetchAuditLogsAdmin(maxRows = 100) {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const q = query(collection(db, "auditLogs"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    return snap.docs.slice(0, maxRows).map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.warn("Audit log read skipped:", err.message);
+    return [];
+  }
+}
+
 // Expose helper on window for non-module scripts (app.js, admin.js)
 window.MK_DB = {
   loadUserProfile,
@@ -413,4 +445,6 @@ window.MK_DB = {
   fetchAllReviewsAdmin,
   setReviewStatusAdmin,
   deleteReview,
+  logAdminAction,
+  fetchAuditLogsAdmin,
 };

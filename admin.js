@@ -13,7 +13,8 @@
   const tabs = {
     orders: { title: "Orders", sub: "Incoming Google-verified customer orders.", subs: [] },
     reviews: { title: "Reviews", sub: "Approve or remove verified customer ratings before they appear publicly.", subs: [] },
-    analytics: { title: "Analytics", sub: "Revenue summary, best-selling dishes, payment split, and repeat customers.", subs: [] },
+    analytics: { title: "Analytics", sub: "Today's revenue, pending UPI alerts, new vs. returning customers, and bestsellers.", subs: [] },
+    customers: { title: "Customers", sub: "Search any customer by name, phone, or email to inspect order history & contact.", subs: [] },
     pos: { title: "Quick Bill (POS)", sub: "Tap dishes for walk-in or phone orders, take Cash/UPI, and send the bill on WhatsApp.", subs: [] },
     menu: {
       title: "Menu & Combos",
@@ -42,6 +43,8 @@
       sub: "Brand details, opening hours, Firebase keys, and backups.",
       subs: [
         ["brand", "Brand & Hours"],
+        ["controls", "Store Controls"],
+        ["audit", "Audit Log"],
         ["firebase", "Firebase & Backup"],
       ],
     },
@@ -69,6 +72,11 @@
       const res = await window.MK_DB.saveSiteConfigToFirestore(data);
       if (res?.ok) {
         setDirty(false);
+        window.MK_DB?.logAdminAction?.({
+          action: "config.publish",
+          target: "config/site",
+          detail: `Published global site config (${data.tableDishes?.length || 0} dishes, ${data.coupons?.length || 0} coupons)`,
+        });
         toast("Published live globally for all users!");
       } else {
         toast(`Saved locally only — ${res?.error || "cloud publish failed"}`);
@@ -153,6 +161,7 @@
   function render() {
     if (activeTab === "orders") return renderOrders();
     if (activeTab === "reviews") return renderReviews();
+    if (activeTab === "customers") return renderCustomers();
     if (activeTab === "analytics") return renderAnalytics();
     if (activeTab === "pos") return renderQuickBill();
     if (activeTab === "menu") {
@@ -182,6 +191,8 @@
     }
     if (activeTab === "book") return renderBook();
     if (activeTab === "settings") {
+      if (activeSub === "controls") return renderStoreControls();
+      if (activeSub === "audit") return renderAuditLog();
       if (activeSub === "firebase") return renderFirebaseSettings();
       return renderBrand();
     }
@@ -244,6 +255,7 @@
     contentEl.querySelectorAll("[data-rev-approve]").forEach((b) => {
       b.addEventListener("click", async () => {
         const ok = await window.MK_DB.setReviewStatusAdmin(b.dataset.revApprove, "approved");
+        if (ok) window.MK_DB?.logAdminAction?.({ action: "review.approve", target: b.dataset.revApprove, detail: "pending → approved" });
         toast(ok ? "Review approved & live!" : "Could not approve review");
         renderReviews();
       });
@@ -251,6 +263,7 @@
     contentEl.querySelectorAll("[data-rev-hide]").forEach((b) => {
       b.addEventListener("click", async () => {
         const ok = await window.MK_DB.setReviewStatusAdmin(b.dataset.revHide, "pending");
+        if (ok) window.MK_DB?.logAdminAction?.({ action: "review.hide", target: b.dataset.revHide, detail: "approved → pending" });
         toast(ok ? "Review hidden (set to pending)" : "Could not update review");
         renderReviews();
       });
@@ -259,6 +272,7 @@
       b.addEventListener("click", async () => {
         if (!confirm("Permanently delete this review?")) return;
         const ok = await window.MK_DB.deleteReview(b.dataset.revDel);
+        if (ok) window.MK_DB?.logAdminAction?.({ action: "review.delete", target: b.dataset.revDel, detail: "permanently deleted review" });
         toast(ok ? "Review deleted" : "Could not delete review");
         renderReviews();
       });
@@ -277,6 +291,179 @@
     if (saveBtn) saveBtn.classList.toggle("is-dirty", isDirty);
   }
 
+  // ---------- CUSTOMERS SEARCH & HISTORY ----------
+  let custSearch = "";
+  async function renderCustomers() {
+    contentEl.innerHTML = `<div class="panel"><p style="margin:0;color:var(--muted);">Loading customers…</p></div>`;
+    const orders = window.MK_DB?.fetchAllOrdersAdmin
+      ? await window.MK_DB.fetchAllOrdersAdmin()
+      : store.getOrders();
+    const map = new Map();
+    orders.forEach((o) => {
+      const key = String(o.email || o.phone || o.uid || o.customerName || "guest").trim().toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          name: o.customerName || "Customer",
+          email: o.email || "",
+          phone: o.phone || "",
+          totalSpent: 0,
+          orders: [],
+        });
+      }
+      const c = map.get(key);
+      if (!c.phone && o.phone) c.phone = o.phone;
+      if (!c.email && o.email) c.email = o.email;
+      c.totalSpent += Number(o.total) || 0;
+      c.orders.push(o);
+    });
+    const all = Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+    const q = custSearch.trim().toLowerCase();
+    const shown = all.filter((c) =>
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      c.phone.toLowerCase().includes(q)
+    );
+    const repeatCount = all.filter((c) => c.orders.length > 1).length;
+
+    contentEl.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card"><small>Total Customers</small><strong>${all.length}</strong></div>
+        <div class="stat-card"><small>Returning (2+ orders)</small><strong>${repeatCount}</strong></div>
+        <div class="stat-card"><small>New (1 order)</small><strong>${Math.max(0, all.length - repeatCount)}</strong></div>
+        <div class="stat-card"><small>Lifetime Value</small><strong>₹${all.reduce((s, c) => s + c.totalSpent, 0).toLocaleString("en-IN")}</strong></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Customer Directory (${shown.length})</h3>
+          <input type="search" class="orders-search" id="cust-search-input" placeholder="Search name, phone, or email..." value="${esc(custSearch)}" />
+        </div>
+        ${shown.length ? shown.map((c) => {
+          const digits = String(c.phone || "").replace(/\D/g, "");
+          const waPhone = digits.length === 10 ? `91${digits}` : digits;
+          return `
+          <details class="accordion-item">
+            <summary>
+              <div class="sum-left">
+                <div>
+                  <div class="sum-title">${esc(c.name)} ${c.orders.length > 1 ? `<span class="oc-pill st-completed" style="margin-left:6px;">Returning · ${c.orders.length} orders</span>` : `<span class="oc-pill pay-cod" style="margin-left:6px;">New</span>`}</div>
+                  <div class="sum-meta">${esc(c.phone || "No phone")} ${c.email ? `· ${esc(c.email)}` : ""}</div>
+                </div>
+              </div>
+              <div class="sum-right">
+                <span>₹${c.totalSpent.toLocaleString("en-IN")}</span>
+                <span>History ▾</span>
+              </div>
+            </summary>
+            <div class="accordion-body">
+              ${waPhone.length >= 10 ? `<a href="https://wa.me/${esc(waPhone)}" target="_blank" rel="noopener noreferrer" class="oc-wa-btn" style="margin:0 0 12px 0;">Message on WhatsApp ↗</a>` : ""}
+              ${c.orders.map((o) => `
+                <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:12.5px;flex-wrap:wrap;">
+                  <div><strong>${esc(o.ref)}</strong> · ${esc(o.date || "")} · ${(o.items || []).map((it) => `${it.qty}× ${esc(it.name)}`).join(", ")}</div>
+                  <div><strong>₹${Number(o.total || 0).toLocaleString("en-IN")}</strong> · <span style="color:var(--muted);">${esc(o.status || "Pending")}</span></div>
+                </div>
+              `).join("")}
+            </div>
+          </details>`;
+        }).join("") : `<p style="color:var(--muted);font-size:13px;margin:0;">No matching customers found.</p>`}
+      </div>
+    `;
+
+    const sEl = document.getElementById("cust-search-input");
+    if (sEl) {
+      sEl.addEventListener("input", () => {
+        custSearch = sEl.value;
+        const pos = sEl.selectionStart;
+        renderCustomers();
+        const next = document.getElementById("cust-search-input");
+        if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch {} }
+      });
+    }
+  }
+
+  // ---------- STORE CONTROLS (KILL-SWITCHES) ----------
+  function renderStoreControls() {
+    if (!data.storeControls || typeof data.storeControls !== "object") {
+      data.storeControls = { acceptingOrders: true, codEnabled: true, upiEnabled: true, noticeBanner: "" };
+    }
+    const sc = data.storeControls;
+    contentEl.innerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Store Controls &amp; Kill-Switches</h3>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;">Changes take effect globally after you click <strong>Save Changes</strong> — no redeploy needed.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fffdf9;">
+            <div><strong>Accepting Online Orders</strong><br/><small style="color:var(--muted);">Turn OFF to pause checkout immediately (e.g. heavy rain or sold out).</small></div>
+            <button type="button" class="stock-toggle-btn ${sc.acceptingOrders !== false ? "is-in" : "is-out"}" id="sc-orders-btn">${sc.acceptingOrders !== false ? "OPEN" : "PAUSED"}</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fffdf9;">
+            <div><strong>Cash on Delivery (COD)</strong><br/><small style="color:var(--muted);">Allow customers to pay cash/UPI to rider on delivery.</small></div>
+            <button type="button" class="stock-toggle-btn ${sc.codEnabled !== false ? "is-in" : "is-out"}" id="sc-cod-btn">${sc.codEnabled !== false ? "ON" : "OFF"}</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fffdf9;">
+            <div><strong>UPI QR Pay</strong><br/><small style="color:var(--muted);">Show UPI QR scan &amp; UTR verification option at checkout.</small></div>
+            <button type="button" class="stock-toggle-btn ${sc.upiEnabled !== false ? "is-in" : "is-out"}" id="sc-upi-btn">${sc.upiEnabled !== false ? "ON" : "OFF"}</button>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label for="sc-notice-input">Live Kitchen Notice Banner (leave blank to hide)</label>
+            <input id="sc-notice-input" type="text" maxlength="160" placeholder="e.g. Heavy rain in Gurugram — delivery may take +15 mins." value="${esc(sc.noticeBanner || "")}" />
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("sc-orders-btn")?.addEventListener("click", () => {
+      sc.acceptingOrders = sc.acceptingOrders === false;
+      setDirty(true);
+      renderStoreControls();
+    });
+    document.getElementById("sc-cod-btn")?.addEventListener("click", () => {
+      sc.codEnabled = sc.codEnabled === false;
+      setDirty(true);
+      renderStoreControls();
+    });
+    document.getElementById("sc-upi-btn")?.addEventListener("click", () => {
+      sc.upiEnabled = sc.upiEnabled === false;
+      setDirty(true);
+      renderStoreControls();
+    });
+    document.getElementById("sc-notice-input")?.addEventListener("input", (e) => {
+      sc.noticeBanner = e.target.value;
+      setDirty(true);
+    });
+  }
+
+  // ---------- READ-ONLY AUDIT LOG ----------
+  async function renderAuditLog() {
+    contentEl.innerHTML = `<div class="panel"><p style="margin:0;color:var(--muted);">Loading audit log…</p></div>`;
+    const logs = window.MK_DB?.fetchAuditLogsAdmin ? await window.MK_DB.fetchAuditLogsAdmin(100) : [];
+    const fmt = (ts) => {
+      if (!ts) return "—";
+      const d = ts.toDate ? ts.toDate() : new Date(ts);
+      return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    };
+    contentEl.innerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Immutable Audit Log (${logs.length})</h3>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">Read-only trail of every privileged admin change (cannot be edited or deleted).</p>
+        ${logs.length ? logs.map((l) => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border);font-size:12.5px;flex-wrap:wrap;">
+            <div>
+              <span class="oc-pill st-preparing">${esc(l.action)}</span>
+              ${l.target ? `<strong style="margin-left:6px;color:var(--maroon);">${esc(l.target)}</strong>` : ""}
+              <span style="margin-left:6px;color:var(--ink);">${esc(l.detail || "")}</span>
+              <br/><small style="color:var(--muted);">By ${esc(l.actor || "admin")}</small>
+            </div>
+            <small style="color:var(--muted);white-space:nowrap;">${esc(fmt(l.createdAt))}</small>
+          </div>
+        `).join("") : `<p style="color:var(--muted);font-size:13px;margin:0;">No audit entries logged yet. Future status, payment, review, and config changes appear here automatically.</p>`}
+      </div>
+    `;
+  }
+
   // ---------- ANALYTICS DASHBOARD (PURE CSS CHARTS) ----------
   async function renderAnalytics() {
     const orders = window.MK_DB?.fetchAllOrdersAdmin
@@ -285,6 +472,15 @@
     const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
     const completed = orders.filter((o) => o.status === "Completed").length;
     const avgOrder = orders.length ? Math.round(totalRev / orders.length) : 0;
+
+    // Today's revenue & orders + pending UPI alert
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayOrders = orders.filter((o) => {
+      const ca = o.createdAt?.toDate ? o.createdAt.toDate().toISOString() : String(o.createdAt || "");
+      return ca.startsWith(todayStr);
+    });
+    const todayRev = todayOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const awaitingUpi = orders.filter((o) => o.paymentStatus === "Awaiting Verification").length;
 
     // Repeat customers (by email or phone)
     const custCounts = {};
@@ -328,10 +524,16 @@
 
     contentEl.innerHTML = `
       <div class="stats-row">
+        <div class="stat-card"><small>Today's Revenue</small><strong>₹${todayRev.toLocaleString("en-IN")}</strong></div>
+        <div class="stat-card"><small>Today's Orders</small><strong>${todayOrders.length}</strong></div>
+        <div class="stat-card ${awaitingUpi > 0 ? "is-alert" : ""}"><small>UPI Awaiting Verify</small><strong>${awaitingUpi}</strong></div>
+        <div class="stat-card"><small>Repeat Customers</small><strong>${repeatCusts} / ${uniqueCusts}</strong></div>
+      </div>
+      <div class="stats-row">
         <div class="stat-card"><small>Total Revenue</small><strong>₹${totalRev.toLocaleString("en-IN")}</strong></div>
         <div class="stat-card"><small>Avg Order Value</small><strong>₹${avgOrder.toLocaleString("en-IN")}</strong></div>
+        <div class="stat-card"><small>New Customers</small><strong>${Math.max(0, uniqueCusts - repeatCusts)}</strong></div>
         <div class="stat-card"><small>Completed Orders</small><strong>${completed} / ${orders.length}</strong></div>
-        <div class="stat-card"><small>Repeat Customers</small><strong>${repeatCusts} / ${uniqueCusts}</strong></div>
       </div>
 
       <div class="analytics-grid">
@@ -601,10 +803,12 @@
       sel.addEventListener("change", async () => {
         const idx = Number(sel.dataset.payIdx);
         const fid = sel.dataset.fid;
+        const prevStatus = orders[idx]?.paymentStatus;
         if (orders[idx]) orders[idx].paymentStatus = sel.value;
         renderOrders(true);
         if (fid && window.MK_DB?.updateOrderPaymentStatusInFirestore) {
-          await window.MK_DB.updateOrderPaymentStatusInFirestore(fid, sel.value);
+          const ok = await window.MK_DB.updateOrderPaymentStatusInFirestore(fid, sel.value);
+          if (ok) window.MK_DB?.logAdminAction?.({ action: "order.payment", target: orders[idx]?.ref || fid, detail: `${prevStatus || "—"} → ${sel.value}` });
         }
         const local = store.getOrders();
         const ref = orders[idx]?.ref;
@@ -618,10 +822,12 @@
       sel.addEventListener("change", async () => {
         const idx = Number(sel.dataset.orderIdx);
         const fid = sel.dataset.fid;
+        const prevSt = orders[idx]?.status;
         if (orders[idx]) orders[idx].status = sel.value;
         renderOrders(true);
         if (fid && window.MK_DB?.updateOrderStatusInFirestore) {
-          await window.MK_DB.updateOrderStatusInFirestore(fid, sel.value);
+          const ok = await window.MK_DB.updateOrderStatusInFirestore(fid, sel.value);
+          if (ok) window.MK_DB?.logAdminAction?.({ action: "order.status", target: orders[idx]?.ref || fid, detail: `${prevSt || "Pending"} → ${sel.value}` });
         }
         const local = store.getOrders();
         const ref = orders[idx]?.ref;

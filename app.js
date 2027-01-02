@@ -1990,7 +1990,31 @@
     { codEnabled: true, upiEnabled: true, upiId: "9336501063@yescred", payeeName: "Tisha Chhabra", note: "Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment." },
     DATA.payment || {}
   );
-  let selectedPayment = payCfg.codEnabled !== false ? "COD" : "UPI";
+  const sc = DATA.storeControls || {};
+  if (sc.noticeBanner && String(sc.noticeBanner).trim()) {
+    const noticeBar = document.createElement("div");
+    noticeBar.className = "store-notice-bar";
+    noticeBar.setAttribute("role", "status");
+    noticeBar.textContent = String(sc.noticeBanner).trim();
+    const formCol = document.querySelector("#booking .booking-form-col");
+    if (formCol) formCol.prepend(noticeBar);
+  }
+  const codOn = sc.codEnabled !== false && payCfg.codEnabled !== false;
+  const upiOn = sc.upiEnabled !== false && payCfg.upiEnabled !== false;
+  if (sc.acceptingOrders === false) {
+    const subBtn = $('#booking-form button[type="submit"]');
+    if (subBtn) {
+      subBtn.disabled = true;
+      subBtn.style.opacity = "0.55";
+      subBtn.style.cursor = "not-allowed";
+    }
+    const errEl = $("#booking-error");
+    if (errEl) {
+      errEl.style.color = "#ffb800";
+      errEl.textContent = "Online orders are temporarily paused. Please check back shortly!";
+    }
+  }
+  let selectedPayment = codOn ? "COD" : (upiOn ? "UPI" : "COD");
   bookingState.paymentMethod = selectedPayment;
   const upiPanel = $("#upi-payment-panel");
   const upiQrImg = $("#upi-qr-img");
@@ -2006,8 +2030,8 @@
 
   // Hide disabled payment chips
   $$("#payment-chips .pay-chip").forEach((chip) => {
-    if (chip.dataset.pay === "COD" && payCfg.codEnabled === false) chip.hidden = true;
-    if (chip.dataset.pay === "UPI" && payCfg.upiEnabled === false) chip.hidden = true;
+    if (chip.dataset.pay === "COD" && !codOn) chip.hidden = true;
+    if (chip.dataset.pay === "UPI" && !upiOn) chip.hidden = true;
   });
   if (payCfg.codEnabled === false && payCfg.upiEnabled === false) {
     const grp = $("#payment-method-group");
@@ -2216,6 +2240,11 @@
     const err = $("#booking-error");
     const { total, count, lines } = getOrderSummary();
 
+    if (sc.acceptingOrders === false) {
+      err.style.color = "#ff6b6b";
+      err.textContent = "Online orders are temporarily paused right now.";
+      return;
+    }
     if (consentBox && !consentBox.checked) {
       err.style.color = "#ff6b6b";
       err.textContent = "Please agree to the Terms of Service and Privacy Policy to place your order.";

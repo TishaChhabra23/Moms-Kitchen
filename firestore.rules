@@ -64,6 +64,15 @@ rules_version = '2';
 //   - createdAt: timestamp or ISO string (optional, immutable) - Creation timestamp
 //   - updatedAt: timestamp or ISO string (optional) - Last update timestamp
 //
+// Collection: auditLogs
+// Document ID: {logId} (auto-generated)
+// Fields:
+//   - actor: string (required, 1-254 chars) - Admin email
+//   - action: string (required, 1-80 chars) - e.g. order.status, order.payment, review.approve, review.hide, review.delete, config.publish
+//   - target: string (optional, 0-120 chars) - e.g. #MK-3486
+//   - detail: string (optional, 0-300 chars) - Short summary of old -> new change
+//   - createdAt: timestamp (required) - Server timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -328,6 +337,30 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/orders/$(orderFirestoreId)).data.status == 'Completed';
     }
 
+    function isValidAuditLog(data) {
+      let allowedFields = [
+        'actor',
+        'action',
+        'target',
+        'detail',
+        'createdAt'
+      ];
+      let requiredFields = [
+        'actor',
+        'action',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields)
+        && hasRequiredFields(requiredFields)
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 254
+        && data.actor == request.auth.token.email
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && isValidOptionalString(data, 'target', 0, 120)
+        && isValidOptionalString(data, 'detail', 0, 300)
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -415,6 +448,19 @@ service cloud.firestore {
 
       // Admin or review owner can delete a review
       allow delete: if isAdmin() || isDocOwner();
+    }
+
+    // Immutable Admin Audit Logs (append-only, admin read/create, no update/delete)
+    match /auditLogs/{logId} {
+      // Only verified admin can read audit logs
+      allow read: if isAdmin();
+
+      // Only verified admin can append audit logs with strict schema and server timestamp
+      allow create: if isAdmin()
+        && isValidAuditLog(request.resource.data);
+
+      // Strictly immutable read-only audit log
+      allow update, delete: if false;
     }
 
     // Default deny all other collections and paths
