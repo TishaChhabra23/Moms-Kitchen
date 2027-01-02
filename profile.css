@@ -489,14 +489,19 @@ body {
   .prof-stats div {
     min-width: 0;
   }
+  .prof-header-inner {
+    padding: 12px 12px;
+    gap: 8px;
+  }
   .prof-header-actions {
-    gap: 6px;
+    gap: 5px;
     flex-wrap: nowrap;
   }
   .prof-header-actions .btn-pill-outline,
   .prof-header-actions .btn-pill-gold {
-    padding: 7px 11px;
-    font-size: 11px;
+    padding: 6px 8px;
+    font-size: 10px;
+    letter-spacing: 0.01em;
     white-space: nowrap;
   }
   .prof-tabs {
