@@ -481,14 +481,32 @@ body {
     gap: 12px;
   }
   .prof-stats {
+    display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100%;
     gap: 10px;
+  }
+  .prof-stats div {
+    min-width: 0;
+  }
+  .prof-header-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .prof-header-actions .btn-pill-outline,
+  .prof-header-actions .btn-pill-gold {
+    padding: 7px 11px;
+    font-size: 11px;
+    white-space: nowrap;
   }
   .prof-tabs {
     overflow-x: auto;
     flex-wrap: nowrap !important;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    padding-right: 18px;
   }
   .prof-tabs::-webkit-scrollbar { display: none; }
   .p-tab {

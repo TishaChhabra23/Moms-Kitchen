@@ -3795,11 +3795,12 @@ body::after {
   height: 8px;
   border-radius: 999px;
   background: #dfd4c6;
-  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
 }
 
 .j-bar.is-done {
-  height: 30px;
+  width: 20px;
+  height: 8px;
   background: #d8b24c;
 }
 
@@ -6048,6 +6049,93 @@ img {
 .vr-meta span {
   color: #6e5a54;
   font-weight: 600;
+}
+
+/* ---------- MOBILE POLISH PASS (390×844 AUDIT FIXES) ---------- */
+.fire-steam-section,
+.outlined-marquee {
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.live-ticket-head strong,
+#ticket-ref {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.custom-table-empty strong {
+  margin: 0 3px;
+}
+
+@media (max-width: 768px) {
+  /* Offers arrows sit cleanly below the card flanking the dots — ZERO overlap! */
+  .offers-section {
+    padding-bottom: 52px;
+  }
+  .offer-card-wrap {
+    padding-bottom: 0;
+  }
+  .offer-card-wrap .slider-arrow {
+    top: auto;
+    bottom: -46px;
+    transform: none;
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+  .offer-card-wrap .slider-arrow.prev {
+    left: calc(50% - 92px);
+  }
+  .offer-card-wrap .slider-arrow.next {
+    right: calc(50% - 92px);
+  }
+  .offer-dots {
+    margin-top: 22px;
+    min-height: 24px;
+    align-items: center;
+  }
+
+  /* Bigger, thumb-friendly tap targets on mobile */
+  .book-add-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+  .book-add-btn.is-sold-out {
+    height: 28px;
+    padding: 0 8px;
+  }
+  .btn-fav {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #nav-burger {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-cat-pill {
+    padding: 6px 12px !important;
+  }
+  .footer-cols a,
+  .footer-cols button {
+    padding: 5px 0;
+    display: inline-block;
+  }
+  .wipe-center-cta {
+    padding: 14px 16px;
+    max-width: 280px;
+  }
+  .book-3d {
+    height: 470px;
+  }
 }
 
 /* ---------- DEDICATED MENU PAGE (menu.html) ---------- */

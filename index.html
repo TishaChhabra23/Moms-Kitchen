@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20270102a" />
+  <link rel="stylesheet" href="styles.css?v=20270102b" />
 </head>
 <body>
   <!-- Fiery Splash Preloader (matches reel frames 01–02) -->
@@ -441,7 +441,7 @@
 
             <div class="field-group" id="delivery-address-group">
               <label for="guest-address">2. DELIVERY ADDRESS</label>
-              <input id="guest-address" type="text" maxlength="400" placeholder="House/Flat no., Street, Sector / Landmark, Gurugram" autocomplete="street-address" />
+              <input id="guest-address" type="text" maxlength="400" placeholder="Flat no., Sector / Landmark" autocomplete="street-address" />
             </div>
 
             <div class="field-row-2">
@@ -487,7 +487,7 @@
                   <p class="upi-hint" id="upi-note-text">Scan with any UPI app, then enter the 12-digit UTR / Transaction ID below so we can verify your payment.</p>
                   <a href="#" id="upi-open-app-link" class="upi-app-link">Open UPI App →</a>
                   <label for="upi-ref-input" class="sr-only">UPI Transaction ID or UTR</label>
-                  <input id="upi-ref-input" type="text" maxlength="64" placeholder="Enter UTR / Transaction ID (e.g. 432198765432)" autocomplete="off" />
+                  <input id="upi-ref-input" type="text" maxlength="64" placeholder="12-digit UTR / Ref ID" autocomplete="off" />
                 </div>
               </div>
             </div>
@@ -524,7 +524,7 @@
             <div class="promo-box" id="promo-box">
               <div class="promo-row">
                 <label for="promo-code-input" class="sr-only">Promo or coupon code</label>
-                <input id="promo-code-input" type="text" maxlength="32" placeholder="Have a promo code? (e.g. FIRST50)" autocomplete="off" />
+                <input id="promo-code-input" type="text" maxlength="32" placeholder="Promo code (e.g. FIRST50)" autocomplete="off" />
                 <button type="button" id="promo-apply-btn" class="promo-apply-btn">Apply</button>
               </div>
               <p class="promo-msg" id="promo-msg" role="status" aria-live="polite"></p>
